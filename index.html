@@ -349,8 +349,13 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
   function getSess(){ try{ return JSON.parse(STORE.getItem(LSK)||'null'); }catch(e){ return null; } }
   function setSess(s){ try{ s ? STORE.setItem(LSK, JSON.stringify(s)) : STORE.removeItem(LSK); }catch(e){} }
   function valida(s){ return s && s.access_token && s.expires_at && (Date.now()/1000 < s.expires_at - 60); }
+  // L'orologio del dispositivo puo' essere sfasato rispetto al server. Se ci fidassimo
+  // dell'expires_at ASSOLUTO di Supabase, con un orologio avanti il token risulterebbe
+  // "gia' scaduto" subito dopo il refresh -> loop infinito di refresh/reload (l'app si
+  // ricarica da sola senza far agire). Calcoliamo quindi la scadenza SEMPRE sull'orologio
+  // LOCALE (lo stesso usato da valida()), partendo da expires_in.
   function salva(j){ setSess({ access_token:j.access_token, refresh_token:j.refresh_token,
-    expires_at: j.expires_at || (Math.floor(Date.now()/1000) + (j.expires_in||3600)) }); }
+    expires_at: Math.floor(Date.now()/1000) + (Number(j.expires_in)||3600) }); }
 
   // ── fetch patchato: inietta il token utente sulle chiamate Supabase ──────
   window.fetch = function(input, init){
@@ -492,11 +497,24 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
 
   // ── avvio: sessione valida? refresh? altrimenti login ────────────────────
   function mostra(){ if(document.body) overlay(); else document.addEventListener('DOMContentLoaded', overlay); }
+  // Ricarica automatica "a prova di loop": al massimo UNA volta per scheda (la guardia
+  // in sessionStorage viene azzerata da puliziaGuardie() quando la pagina resta stabile).
+  function reloadUnaVolta(key){
+    try{ if(sessionStorage.getItem(key)) return false; sessionStorage.setItem(key,'1'); }catch(e){}
+    location.reload(); return true;
+  }
   var s=getSess();
   if(valida(s)){ addLogout(); return; }       // già loggato: l'app parte normalmente
   if(s && s.refresh_token){
     refresh(s.refresh_token).then(function(res){
-      if(res.ok && res.j.access_token){ salva(res.j); location.reload(); }
+      if(res.ok && res.j.access_token){
+        salva(res.j);
+        // Solo se la sessione salvata è davvero valida ricarichiamo (una volta sola).
+        // Se restasse invalida (es. orologio assurdo), NON insistere: mostra il login,
+        // così l'utente può comunque agire invece di restare in un ciclo di ricariche.
+        if(valida(getSess()) && reloadUnaVolta('sb81_reloaded')) return;
+        setSess(null); mostra();
+      }
       else { setSess(null); mostra(); }
     }).catch(function(){ mostra(); });
   } else { mostra(); }
@@ -3917,12 +3935,19 @@ if ('serviceWorker' in navigator) {
         });
       });
     }).catch(function () {});
-    var ricaricato = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (ricaricato) return; ricaricato = true; location.reload();
+      // one-shot per scheda: anche se controllerchange scatta più volte, ricarichiamo
+      // al massimo una volta, così un aggiornamento non può mai diventare un loop.
+      try { if (sessionStorage.getItem('sb81_sw_reloaded')) return; sessionStorage.setItem('sb81_sw_reloaded', '1'); } catch (e) {}
+      location.reload();
     });
   });
 }
+// Se la pagina resta stabile (niente loop) per qualche secondo, azzera le guardie
+// anti-loop: un futuro aggiornamento legittimo potrà quindi ricaricare normalmente.
+setTimeout(function () {
+  try { sessionStorage.removeItem('sb81_reloaded'); sessionStorage.removeItem('sb81_sw_reloaded'); } catch (e) {}
+}, 8000);
 </script>
 </body>
 </html>
