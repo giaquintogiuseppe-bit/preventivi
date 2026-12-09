@@ -3479,6 +3479,47 @@ function _consResetEditor(){
   document.getElementById('c-data').value=new Date().toISOString().slice(0,10);
   document.getElementById('c-btn-elimina').style.display='none';
 }
+// ── AVVISO: consuntivo su un preventivo già consuntivato o già fatturato ──
+// Il Gestionale SOMMA i consuntivi dello stesso preventivo e conta le fatture già
+// emesse sul cantiere: un secondo consuntivo (o uno su un lavoro già fatturato)
+// rischia di gonfiare il ricavo. Usa la stessa logica "resta da fatturare" della
+// vita del lavoro (_vitaPrev, SW v34). Restituisce il testo dell'avviso o ''.
+async function _assicuraDatiVita(){
+  if(CANT_V.length && FATT_V.length) return;
+  try{
+    const [cv,rf]=await Promise.all([
+      CANT_V.length?Promise.resolve(CANT_V):_commesseDaTabella().catch(()=>[]),
+      FATT_V.length?null:fetch(SB_URL+'/rest/v1/fatture?select=cantiere_id,cantiere_nome,stato,numero,importo',{headers:SB_H,cache:'no-cache'})
+    ]);
+    if(Array.isArray(cv)) CANT_V=cv;
+    if(rf){ try{ const f=await rf.json(); if(Array.isArray(f)) FATT_V=f; }catch(e){} }
+  }catch(e){}
+}
+async function _avvisoConsuntivoPrev(p, escludiId){
+  if(!p || (!p.id && !p.numero)) return '';
+  const righe=[];
+  // 1) altri consuntivi dello stesso preventivo (non annullati)
+  try{
+    const filtro=p.id?('preventivo_id=eq.'+encodeURIComponent(p.id)):('preventivo_numero=eq.'+encodeURIComponent(p.numero));
+    const r=await fetch(SB_URL+'/rest/v1/consuntivi?select=id,numero,stato,imponibile&'+filtro,{headers:SB_H,cache:'no-cache'});
+    let altri=await r.json(); if(!Array.isArray(altri)) altri=[];
+    altri=altri.filter(c=>String(c.id)!==String(escludiId||'') && (c.stato||'bozza')!=='annullato');
+    const fin=altri.filter(c=>['definitivo','inviato','fatturato'].includes(c.stato||'bozza'));
+    const bz=altri.filter(c=>(c.stato||'bozza')==='bozza');
+    if(fin.length) righe.push('• Il preventivo ha GIÀ un consuntivo finale: '+fin.map(c=>(c.numero||'?')+' ('+(c.stato)+', '+eur(c.imponibile)+')').join(', ')+'.\n  Il Gestionale SOMMA i consuntivi: il ricavo verrebbe contato due volte.\n  Se il nuovo lo sostituisce, metti il vecchio ad "annullato".');
+    if(bz.length) righe.push('• C\'è già una bozza di consuntivo: '+bz.map(c=>(c.numero||'?')+' ('+eur(c.imponibile)+')').join(', ')+'. Forse conviene completare quella.');
+  }catch(e){}
+  // 2) fatture già emesse sul lavoro (logica "resta da fatturare")
+  try{
+    await _assicuraDatiVita();
+    const v=_vitaPrev(p);
+    if(v.avanzamentoManuale) righe.push('• Il preventivo è segnato a mano come "'+v.avanzamentoManuale+'".');
+    else if(v.fatt && v.pienFatt) righe.push('• Il lavoro risulta GIÀ FATTURATO per intero: emesso '+eur(v.fatturatoLordo)+' su '+eur(v.attesoLordo)+' (IVA incl.).');
+    else if(v.fatt) righe.push('• Il lavoro è già fatturato in parte: emesso '+eur(v.fatturatoLordo)+', resta da fatturare '+eur(v.restaDaFatt)+' (IVA incl.).');
+  }catch(e){}
+  if(!righe.length) return '';
+  return '⚠ Attenzione — preventivo '+(p.numero||'')+'\n\n'+righe.join('\n\n');
+}
 async function nuovoConsuntivo(){
   _consId=null; _consMeta={}; _consOldImp=null; C_VOCI=[]; C_MOD='dettagliata';
   consFillClienti(); _consResetEditor();
@@ -3493,8 +3534,10 @@ function creaConsuntivoDaCorrente(){
 }
 async function nuovoConsuntivoDaPreventivo(p){
   if(!p){ toast('Preventivo non trovato'); return; }
+  { const avv=await _avvisoConsuntivoPrev(p, null);
+    if(avv && !confirm(avv+'\n\nCreare comunque un nuovo consuntivo?')) return; }
   _consId=null; _consOldImp=null; C_VOCI=[]; C_MOD=p.modalita||'dettagliata';
-  _consMeta={ preventivo_id:p.id||null, preventivo_numero:p.numero||'', cantiere_id:p.cantiere_id||null, cantiere_nome:p.cantiere_nome||p.cantiere_ref||'', preventivo_imponibile:(p.imponibile!=null?parseFloat(p.imponibile):null) };
+  _consMeta={ preventivo_id:p.id||null, preventivo_numero:p.numero||'', cantiere_id:p.cantiere_id||null, cantiere_nome:p.cantiere_nome||p.cantiere_ref||'', preventivo_imponibile:(p.imponibile!=null?parseFloat(p.imponibile):null), _avvisoVisto:true };
   consFillClienti(); _consResetEditor();
   document.getElementById('c-cliente').value=p.cliente_nome||'';
   document.getElementById('c-cliente-ind').value=p.cliente_indirizzo||'';
@@ -3546,6 +3589,15 @@ async function salvaConsuntivo(){
     if(pImp!=null && isFinite(pImp) && Math.abs(cImp-pImp)>Math.max(1,pImp*0.01)){
       if(!confirm('⚠ Il consuntivo ('+eur(cImp)+') DIFFERISCE dal preventivo '+_consMeta.preventivo_numero+' ('+eur(pImp)+').\nDifferenza: '+eur(cImp-pImp)+'.\n\nÈ voluto? Salvare comunque?')) return;
     }
+  }
+  // ── AVVISO consuntivo doppio / preventivo già fatturato (solo alla creazione) ──
+  if(!_consId && _consMeta.preventivo_numero && !_consMeta._avvisoVisto){
+    let pv=null;
+    try{ const filtro=_consMeta.preventivo_id?('id=eq.'+encodeURIComponent(_consMeta.preventivo_id)):('numero=eq.'+encodeURIComponent(_consMeta.preventivo_numero));
+         const pr=await fetch(SB_URL+'/rest/v1/preventivi?select=*&'+filtro+'&limit=1',{headers:SB_H,cache:'no-cache'}); pv=(await pr.json())[0]||null; }catch(e){}
+    const avv=pv?await _avvisoConsuntivoPrev(pv, null):'';
+    if(avv && !confirm(avv+'\n\nSalvare comunque questo consuntivo?')) return;
+    _consMeta._avvisoVisto=true;
   }
   const _wasNew=!_consId; const _oldImp=_consOldImp;
   const payload=Object.assign({}, d, {
