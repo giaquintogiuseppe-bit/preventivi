@@ -3895,7 +3895,25 @@ function esciApp(){ chiudiAltro(); const b=document.getElementById('l81out'); if
   else _navAttiva('editor');
 })();
 
-init();
+// Deep-link: apertura diretta di un preventivo da link esterno (es. dal Gestionale):
+//   ?prev=<numero>  oppure  ?prevId=<id>
+function _apriDaLink(){
+  try{
+    const u=new URLSearchParams(location.search);
+    const numero=(u.get('prev')||'').trim(), pid=(u.get('prevId')||'').trim();
+    if(!numero && !pid) return;
+    caricaLista().then(function(){
+      if(!Array.isArray(LISTA)||!LISTA.length) return; // non loggato o archivio vuoto: non faccio nulla
+      let p=null;
+      if(pid) p=LISTA.find(x=>String(x.id)===pid);
+      if(!p && numero) p=LISTA.find(x=>String(x.numero).trim()===numero);
+      if(p) apriPreventivo(p.id);
+      else toast('Preventivo '+(numero||pid)+' non trovato in archivio');
+    });
+  }catch(e){}
+}
+
+init().then(function(){ try{ _apriDaLink(); }catch(e){} });
 </script>
 
 <!-- BARRA IN BASSO (telefono): le 4 sezioni più usate + Altro -->
