@@ -864,6 +864,7 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
           <option value="proposta">📈 Proposta commerciale</option>
           <option value="certificato">🏗 Certificato di corretto montaggio</option>
           <option value="dichiarazione">📜 Dichiarazione / liberatoria</option>
+          <option value="attrezzature">📦 Foglio attrezzature (uscita)</option>
         </select></div>
       <div><label>Numero</label><input id="d-numero" readonly style="opacity:.7"></div>
       <div><label>Data</label><input type="date" id="d-data"></div>
@@ -890,16 +891,19 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
   </div>
 
   <div class="card" id="d-box-montaggio" style="display:none">
-    <h2>🏗 Dati del montaggio</h2>
+    <h2 id="d-box-titolo">🏗 Dati del montaggio</h2>
     <div class="fg">
-      <div class="full"><label>Luogo / cantiere</label><input id="d-luogo" placeholder="Piazza ..., Comune di ..."></div>
-      <div class="full"><label>Evento / manifestazione</label><input id="d-evento" placeholder="Es. Festa patronale 2026"></div>
-      <div class="full"><label>Strutture e attrezzature montate (una per riga)</label><textarea id="d-struttura" rows="4" placeholder="n. 1 palco modulare m 8x6 h 1,20 con copertura&#10;n. 2 torri americane per audio&#10;n. 40 transenne parapedonali"></textarea></div>
-      <div><label>Montaggio dal</label><input type="date" id="d-dal"></div>
-      <div><label>al</label><input type="date" id="d-al"></div>
-      <div class="full"><label>Tecnico responsabile del montaggio</label><input id="d-tecnico" placeholder="Es. Vergone Roberto"></div>
+      <div class="full"><label id="d-lab-luogo">Luogo / cantiere</label><input id="d-luogo" placeholder="Piazza ..., Comune di ..."></div>
+      <div class="full"><label id="d-lab-evento">Evento / manifestazione</label><input id="d-evento" placeholder="Es. Festa patronale 2026"></div>
+      <div class="full"><label id="d-lab-struttura">Strutture e attrezzature montate (una per riga)</label><textarea id="d-struttura" rows="4" placeholder="n. 1 palco modulare m 8x6 h 1,20 con copertura&#10;n. 2 torri americane per audio&#10;n. 40 transenne parapedonali"></textarea></div>
+      <div><label id="d-lab-dal">Montaggio dal</label><input type="date" id="d-dal"></div>
+      <div><label id="d-lab-al">al</label><input type="date" id="d-al"></div>
+      <div class="full"><label id="d-lab-tecnico">Tecnico responsabile del montaggio</label><input id="d-tecnico" placeholder="Es. Vergone Roberto"></div>
     </div>
-    <button class="bs" style="margin-top:10px" onclick="applicaModello(true)">🔄 Ricomponi il testo con questi dati</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="bs" onclick="applicaModello(true)">🔄 Ricomponi il testo con questi dati</button>
+      <button class="bs" id="d-btn-import-attrezz" style="display:none" onclick="_importAttrezzDaPrev()">📥 Attrezzature dal preventivo collegato</button>
+    </div>
   </div>
 
   <div class="card">
@@ -940,6 +944,7 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
         <option value="proposta">Proposte commerciali</option>
         <option value="certificato">Certificati di montaggio</option>
         <option value="dichiarazione">Dichiarazioni / liberatorie</option>
+        <option value="attrezzature">Fogli attrezzature (uscita)</option>
       </select>
     </div>
     <div id="lista-doc"></div>
@@ -3077,7 +3082,8 @@ const DOC_TIPI={
   lettera:     {pref:'LET', label:'Lettera commerciale',              icona:'✉',  col:'#4a90d9'},
   proposta:    {pref:'PRO', label:'Proposta commerciale',             icona:'📈', col:'#2fa84f'},
   certificato: {pref:'CCM', label:'Certificato di corretto montaggio',icona:'🏗', col:'#c9a227'},
-  dichiarazione:{pref:'DIC',label:'Dichiarazione / liberatoria',      icona:'📜', col:'#8a7ad9'}
+  dichiarazione:{pref:'DIC',label:'Dichiarazione / liberatoria',      icona:'📜', col:'#8a7ad9'},
+  attrezzature:{pref:'ATZ',label:'Foglio attrezzature (uscita)',      icona:'📦', col:'#9A5B00'}
 };
 let DOCS=[]; let _docEditId=null;
 
@@ -3133,18 +3139,31 @@ c.struttura+'\n\n'+
 'La sottoscritta '+DITTA+',\n\n'+
 'DICHIARA\n\n'+
 '[Inserire qui il contenuto della dichiarazione.]\n\n'+
-'Si rilascia la presente dichiarazione per gli usi consentiti dalla legge.'
+'Si rilascia la presente dichiarazione per gli usi consentiti dalla legge.',
+
+  attrezzature:(c)=>
+'FOGLIO ATTREZZATURE IN USCITA — uso interno\n\n'+
+'Cantiere / destinazione:   '+c.luogo+'\n'+
+'Evento / riferimento:   '+c.evento+'\n'+
+'Uscita materiali:   '+c.dal+'          Rientro previsto:   '+c.al+'\n'+
+'Responsabile / autista:   '+c.tecnico+'\n\n'+
+'ATTREZZATURE DA CARICARE\n\n'+
+c.struttura+'\n\n'+
+'SQUADRA / DIPENDENTI:   _______________________________________________\n\n'+
+'MEZZO / NOTE:   ________________________________________________________\n\n'+
+'Verificare quantità e integrità delle attrezzature al carico e al rientro. '+
+'Il presente foglio è a uso interno per il trasporto e la riconsegna dei materiali e non costituisce documento fiscale.'
 };
 
 const DOC_OGGETTI={
   lettera:'', proposta:'Proposta di collaborazione tecnica',
   certificato:'Dichiarazione di corretto montaggio strutture e attrezzature',
-  dichiarazione:''
+  dichiarazione:'', attrezzature:''
 };
 const DOC_SALUTI={
   lettera:'Nell\'attesa di un Vostro cortese riscontro, si porgono distinti saluti.',
   proposta:'Restando a disposizione per ogni approfondimento, si porgono distinti saluti.',
-  certificato:'', dichiarazione:''
+  certificato:'', dichiarazione:'', attrezzature:''
 };
 
 /* ── numerazione per tipo: LET/PRO/CCM/DIC-AAAA-NNN ── */
@@ -3170,9 +3189,26 @@ function applicaModello(chiedi){
   toast('✓ Modello applicato');
 }
 
+/* il box "dati montaggio" serve sia al certificato sia al foglio attrezzature,
+   con etichette diverse. Un solo box, rietichettato al volo. */
+function _docBoxMontaggio(tipo){
+  const box=document.getElementById('d-box-montaggio'); if(!box) return;
+  const usa=(tipo==='certificato'||tipo==='attrezzature');
+  box.style.display=usa?'block':'none';
+  const att=(tipo==='attrezzature');
+  const set=(id,txt)=>{const e=document.getElementById(id); if(e)e.textContent=txt;};
+  set('d-box-titolo', att?'📦 Dati uscita attrezzature':'🏗 Dati del montaggio');
+  set('d-lab-luogo', att?'Cantiere / destinazione':'Luogo / cantiere');
+  set('d-lab-evento', att?'Evento / riferimento':'Evento / manifestazione');
+  set('d-lab-struttura', att?'Elenco attrezzature in uscita (una per riga)':'Strutture e attrezzature montate (una per riga)');
+  set('d-lab-dal', att?'Uscita materiali dal':'Montaggio dal');
+  set('d-lab-tecnico', att?'Responsabile / autista':'Tecnico responsabile del montaggio');
+  const ib=document.getElementById('d-btn-import-attrezz'); if(ib) ib.style.display=att?'inline-block':'none';
+}
 async function cambiaTipoDoc(){
   const tipo=_docTipoCorrente();
-  document.getElementById('d-box-montaggio').style.display=(tipo==='certificato')?'block':'none';
+  _docBoxMontaggio(tipo);
+  if(tipo==='attrezzature' && !_v('d-dest')) document.getElementById('d-dest').value='Personale / squadra tecnica';
   if(!_docEditId) document.getElementById('d-numero').value=await prossimoNumeroDoc(tipo);
   const corpo=document.getElementById('d-corpo');
   const vuoto=!corpo.value.trim();
@@ -3190,7 +3226,7 @@ async function nuovoDocumento(){
   document.getElementById('d-cli-select').value='';
   document.getElementById('d-tipo').value='lettera';
   document.getElementById('d-data').value=new Date().toISOString().slice(0,10);
-  document.getElementById('d-box-montaggio').style.display='none';
+  _docBoxMontaggio('lettera');
   document.getElementById('d-numero').value=await prossimoNumeroDoc('lettera');
   document.getElementById('d-corpo').value=DOC_MODELLI.lettera(_docCtx());
   document.getElementById('d-oggetto').value=DOC_OGGETTI.lettera;
@@ -3232,6 +3268,24 @@ function _collegaDocAPreventivo(p){
   }
   _docRenderLink();
   toast('Documento collegato a '+(p.numero||'')+(_docLink.cantiere_nome?' · '+_docLink.cantiere_nome:''));
+}
+// Porta nel foglio attrezzature l'elenco attrezzature del preventivo collegato.
+async function _importAttrezzDaPrev(){
+  const num=_docLink&&_docLink.preventivo_numero;
+  if(!num){ toast('⚠ Prima collega il documento a un preventivo (🔗 qui sopra)'); return; }
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/preventivi?numero=eq.'+encodeURIComponent(num)+'&select=attrezzature&limit=1',{headers:SB_H,cache:'no-cache'});
+    const rows=await r.json();
+    const att=(rows&&rows[0]&&Array.isArray(rows[0].attrezzature))?rows[0].attrezzature:[];
+    const righe=att.filter(a=>(a.nome||'').trim()||a.risorsa_id).map(a=>{
+      const q=parseFloat(a.qty)||0, u=(a.unita||'pz'), nome=(a.nome||'').trim()||'(attrezzatura)';
+      return (q?('n. '+_nq(q)+' '):'')+nome+(q&&u?(' ('+u+')'):'');
+    });
+    if(!righe.length){ toast('Il preventivo '+num+' non ha attrezzature elencate'); return; }
+    const ta=document.getElementById('d-struttura'); const pre=(ta.value||'').trim();
+    ta.value=(pre?pre+'\n':'')+righe.join('\n');
+    toast('✓ '+righe.length+' attrezzature portate dal preventivo '+num);
+  }catch(e){ console.error('import attrezzature',e); toast('⚠ Non riesco a leggere le attrezzature del preventivo'); }
 }
 function datiDocumento(){
   const tipo=_docTipoCorrente();
@@ -3317,7 +3371,7 @@ async function apriDocumento(id){
   _docEditId=d.id;
   vista('documenti');
   document.getElementById('d-tipo').value=d.tipo||'lettera';
-  document.getElementById('d-box-montaggio').style.display=(d.tipo==='certificato')?'block':'none';
+  _docBoxMontaggio(d.tipo||'lettera');
   document.getElementById('d-numero').value=d.numero||'';
   document.getElementById('d-data').value=d.data||'';
   document.getElementById('d-dest').value=d.destinatario_nome||'';
