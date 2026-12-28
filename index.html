@@ -643,6 +643,7 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button class="bs" onclick="attrAggiungi()">+ Aggiungi attrezzatura</button>
         <button class="bs" onclick="attrSuggerisci()" title="Cerca nel catalogo le attrezzature citate nelle voci">✨ Suggerisci dalle voci</button>
+        <button class="bs" onclick="creaFoglioAttrezzDaPrev()" title="Crea un Foglio attrezzature (uscita) da consegnare ai dipendenti, già collegato e precompilato da questo preventivo">📦 Foglio uscita</button>
         <span style="flex:1"></span>
         <button class="btn" id="attr-btn-ordine" style="display:none" onclick="attrInviaOrdineManuale()">📦 Invia ordine</button>
       </div>
@@ -3286,6 +3287,30 @@ async function _importAttrezzDaPrev(){
     ta.value=(pre?pre+'\n':'')+righe.join('\n');
     toast('✓ '+righe.length+' attrezzature portate dal preventivo '+num);
   }catch(e){ console.error('import attrezzature',e); toast('⚠ Non riesco a leggere le attrezzature del preventivo'); }
+}
+// Scorciatoia: dal preventivo in editor crea un Foglio attrezzature già collegato e precompilato.
+async function creaFoglioAttrezzDaPrev(){
+  const num=(document.getElementById('p-numero')||{}).value||null;
+  const ogg=((document.getElementById('p-oggetto')||{}).value||'').trim();
+  const pa=window._pAperto||{};
+  const idLike=s=>/^[a-z0-9_]{8,}$/i.test(s||'');
+  const cant=(pa.cantiere_nome&&!idLike(pa.cantiere_nome))?pa.cantiere_nome
+            :((pa.cantiere_ref&&!idLike(pa.cantiere_ref))?pa.cantiere_ref:'');
+  const righe=(typeof ATTR!=='undefined'?ATTR:[]).filter(a=>(a.nome||'').trim()||a.risorsa_id).map(a=>{
+    const q=parseFloat(a.qty)||0, u=(a.unita||'pz'), nome=(a.nome||'').trim()||'(attrezzatura)';
+    return (q?('n. '+_nq(q)+' '):'')+nome+(q&&u?(' ('+u+')'):'');
+  });
+  await nuovoDocumento();                 // resetta l'editor documenti e porta nella sua vista
+  document.getElementById('d-tipo').value='attrezzature';
+  await cambiaTipoDoc();                   // box + etichette + numero ATZ + destinatario
+  _docLink={cantiere_id:pa.cantiere_id||null, cantiere_nome:(pa.cantiere_nome||pa.cantiere_ref||null), preventivo_numero:num};
+  _docRenderLink();
+  if(cant) document.getElementById('d-luogo').value=cant;
+  if(ogg) document.getElementById('d-evento').value=ogg;
+  if(righe.length) document.getElementById('d-struttura').value=righe.join('\n');
+  applicaModello(false);
+  toast(righe.length?('📦 Foglio attrezzature pronto da '+righe.length+' voci — controlla e genera il PDF')
+                    :'📦 Foglio attrezzature pronto — aggiungi le attrezzature e genera il PDF');
 }
 function datiDocumento(){
   const tipo=_docTipoCorrente();
