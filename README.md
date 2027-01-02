@@ -12,4 +12,11 @@ Ogni volta che il contenuto di un preventivo, consuntivo o documento cambia, il 
 completa nella tabella `documenti_revisioni` (rev.0 = originale). L'app la legge e la confronta con `revisioni.js`.
 La struttura si crea una volta con `strumenti/storico-revisioni.sql`, **prima** di pubblicare l'app.
 
+## Risorse proposte dalle voci
+
+Mentre si scrivono le voci, `proposte.js` riconosce le attrezzature del catalogo Risorse (quantità, mq da «8x6», altezza delle
+torri) e prepara l'elenco «Attrezzature necessarie». Segue le voci solo finché il preventivo è in bozza o inviato e non rifà mai
+ciò che è stato cambiato a mano. All'accettazione si apre la «Richiesta per Risorse»: si corregge e si invia (tabella `allocazioni`,
+stato `programmata`, origine `preventivo`). Struttura dei dati invariata.
+
 Prima di ogni pubblicazione su `main`: `node strumenti/prova-pagine.js` deve dare `✅ OK`.

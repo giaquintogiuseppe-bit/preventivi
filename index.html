@@ -15,6 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="raggruppa.js?v=20261113"></script>
 <script src="revisioni.js?v=20270102"></script>
+<script src="proposte.js?v=20270102"></script>
 <style>
 /* ═══ DESIGN SYSTEM 81|00 v2 (nov 2026) — lo stesso del Planning ═══════════
    Pochi colori, ognuno con un significato. Verde acqua = azione principale e voce attiva.
@@ -63,6 +64,13 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'H
 .attr-st{display:inline-block;margin-top:2px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
 .attr-ext{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 4px;padding:8px 12px;border-radius:var(--r2);background:var(--accent-softer);font-size:13px}
 .attr-ext select,.attr-ext input{width:auto;min-width:180px;padding:6px 8px;font-size:13px;min-height:36px}
+.attr-info{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 6px;font-size:12px;color:var(--text2);overflow-wrap:anywhere}
+.attr-auto{font-weight:600;color:var(--accent-hover)}.attr-dub{font-weight:600;color:var(--warn)}.attr-man{font-weight:600;color:var(--danger)}
+.attr-chip{min-height:32px;padding:2px 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;cursor:pointer}
+.attr-chip:hover{background:var(--surface-2)}
+.attr-insieme{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;padding:10px 12px;border-radius:var(--r2);background:var(--surface-2);font-size:13px}
+.ord-date{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:4px}
+.ord-az{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--line)}
 .attr-ext-todo{background:var(--danger-soft);border:1px dashed var(--danger)}
 .attr-in_corso{background:var(--info-soft);color:var(--info)}.attr-rientrata{background:var(--ok-soft);color:var(--ok)}
 @media(max-width:560px){.attr-riga{grid-template-columns:minmax(0,1fr) 60px 40px}.attr-riga>div.muted:nth-child(3){grid-column:1/-1;order:5}}
@@ -340,6 +348,9 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
   .card h2{flex-wrap:wrap}
   .card h2 .muted{flex-basis:100%}
   .attr-riga{grid-template-columns:minmax(0,1fr) 64px 44px}
+  .attr-chip{min-height:44px}
+  .attr-info,.attr-ext{order:6}
+  .attr-riga input[type=number]{padding-left:4px;padding-right:4px}
   .attr-ext select,.attr-ext input{min-height:44px}
 }
 </style>
@@ -640,9 +651,9 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
 
       <div id="mod-corpo" style="display:none">
         <label>Elenco materiali (una voce per riga, diventano puntini elenco)</label>
-        <textarea id="p-materiali" rows="6" placeholder="n. 9 gazebo m 3x3 con pedana rivestita in PVC&#10;n. 60 kit panche e tavoli&#10;n. 1 palco m 6x4"></textarea>
+        <textarea id="p-materiali" rows="6" oninput="attrPianifica()" placeholder="n. 9 gazebo m 3x3 con pedana rivestita in PVC&#10;n. 60 kit panche e tavoli&#10;n. 1 palco m 6x4"></textarea>
         <div class="grid2" style="margin-top:10px">
-          <div><label>Descrizione riga a corpo</label><input id="p-corpo-desc" placeholder="Noleggio attrezzature per l'evento ... – fornitura a corpo"></div>
+          <div><label>Descrizione riga a corpo</label><input id="p-corpo-desc" oninput="attrPianifica()" placeholder="Noleggio attrezzature per l'evento ... – fornitura a corpo"></div>
           <div><label>Importo a corpo €</label><input type="number" id="p-corpo-imp" step="0.01" oninput="calcola()"></div>
         </div>
       </div>
@@ -661,14 +672,15 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
 
     <div class="card" id="attr-card">
       <h2>🧰 Attrezzature necessarie <span class="muted" style="font-size:11px;font-weight:500">· uso interno, non compare nel PDF</span></h2>
-      <div class="muted" style="font-size:12px;margin-bottom:8px">Le attrezzature del catalogo Risorse che servono per eseguire il lavoro. Quando il preventivo è <b>accettato</b> con la commessa creata, partono come <b>ordine</b> al Planning (sul cantiere) e all'app Risorse (da preparare).</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">L'elenco si prepara da solo mentre scrivi le voci: cambia, aggiungi o togli quello che vuoi. Quando il preventivo è <b>accettato</b> con la commessa creata, controlli la richiesta e la invii al Planning (sul cantiere) e all'app Risorse (da preparare).</div>
       <div id="attr-stato" style="display:none;margin-bottom:8px;padding:7px 10px;border-radius:var(--r2);background:rgba(200,114,10,.08);border:1px solid rgba(200,114,10,.25);font-size:12px;color:var(--teal)"></div>
       <div class="attr-riga muted" style="font-size:11px"><div>Attrezzatura (catalogo Risorse)</div><div style="text-align:center">Q.tà</div><div></div><div></div></div>
       <datalist id="attr-dl"></datalist>
       <div id="attr-list"></div>
+      <div id="attr-insieme"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button class="bs" onclick="attrAggiungi()">+ Aggiungi attrezzatura</button>
-        <button class="bs" onclick="attrSuggerisci()" title="Cerca nel catalogo le attrezzature citate nelle voci">✨ Suggerisci dalle voci</button>
+        <button class="bs" onclick="attrSuggerisci()" title="Rilegge le voci e rimette in elenco anche le risorse che avevi tolto">✨ Riproponi dalle voci</button>
         <button class="bs" onclick="creaFoglioAttrezzDaPrev()" title="Crea un Foglio attrezzature (uscita) da consegnare ai dipendenti, già collegato e precompilato da questo preventivo">📦 Foglio uscita</button>
         <span style="flex:1"></span>
         <button class="btn" id="attr-btn-ordine" style="display:none" onclick="attrInviaOrdineManuale()">📦 Invia ordine</button>
@@ -1908,7 +1920,7 @@ async function nuovoPreventivo(){
   document.getElementById('p-data').value=new Date().toISOString().slice(0,10);
   document.getElementById('p-numero').value=await prossimoNumero();
   aggiungiVoce(); calcola();
-  ATTR=[]; ATTR_ORD=[]; _attrCatalogo().then(renderAttr); renderAttr();
+  _attrApri([]);
 }
 
 function setModalita(m){
@@ -1927,7 +1939,7 @@ function aggiungiVoce(desc,qta,prezzo){
 function renderVoci(){
   document.getElementById('voci-list').innerHTML=VOCI.map((v,i)=>`
     <div class="riga-voce">
-      <input value="${esc(v.desc)}" placeholder="Descrizione..." oninput="VOCI[${i}].desc=this.value">
+      <input value="${esc(v.desc)}" placeholder="Descrizione..." oninput="VOCI[${i}].desc=this.value;attrPianifica()">
       <label class="vf vf-q"><span>Q.tà</span><input type="number" value="${v.qta}" oninput="VOCI[${i}].qta=parseFloat(this.value)||0;calcola()" style="text-align:center"></label>
       <label class="vf vf-p"><span>Prezzo €</span><input type="number" step="0.01" value="${v.prezzo}" oninput="VOCI[${i}].prezzo=parseFloat(this.value)||0;calcola()"></label>
       <div class="vf vi"><span>Importo</span><div class="mn" style="font-size:13px;padding-right:4px">${eur(v.qta*v.prezzo)}</div></div>
@@ -1936,6 +1948,7 @@ function renderVoci(){
 }
 
 function calcola(){
+  attrPianifica();
   let imp=0;
   if(MOD==='dettagliata'){imp=VOCI.reduce((s,v)=>s+(v.qta*v.prezzo),0);}
   else{imp=parseFloat(document.getElementById('p-corpo-imp').value||0);}
@@ -1979,7 +1992,7 @@ function datiCorrenti(){
     imponibile:c.imp,iva_tipo:c.tipo,iva_perc:c.perc,iva_importo:c.iva,totale:c.tot,a_carico_cliente:c.aCarico,
     validita:document.getElementById('p-validita').value,
     note_finali:document.getElementById('p-note').value,
-    attrezzature:ATTR.filter(a=>a.risorsa_id||a.nome).map(a=>({risorsa_id:a.risorsa_id||null,nome:a.nome||'',qty:parseFloat(a.qty)||0,unita:a.unita||'',...(a.risorsa_id?{}:{reperimento:a.reperimento||'',fornitore:a.fornitore||''})}))
+    attrezzature:_attrPulite()
   };
 }
 
@@ -2788,8 +2801,7 @@ async function apriPreventivo(id){
     VOCI=(p.righe||[]).map(r=>({desc:r.descrizione,qta:r.qta,prezzo:r.prezzo}));renderVoci();
   }
   calcola();
-  ATTR=(Array.isArray(p.attrezzature)?p.attrezzature:[]).map(a=>Object.assign({},a)); ATTR_ORD=[]; renderAttr();
-  _attrCatalogo().then(()=>_attrCaricaOrdine()).then(renderAttr);
+  _attrApri(p.attrezzature);
 }
 
 
@@ -2804,7 +2816,13 @@ async function apriPreventivo(id){
    Disponibilità: stessa regola dell'app Risorse (movimenti aperti e fuori
    deposito che si sovrappongono al periodo).
    ══════════════════════════════════════════════════════════ */
+// _k, _altre, _da, _dub, _qm vivono solo a video: collegano la riga alla proposta letta
+// dalle voci (proposte.js). Nel database va soltanto ciò che restituisce _attrPulite().
 let ATTR=[];          // [{risorsa_id,nome,qty,unita}]
+let ATTR_NO=new Set();  // proposte tolte a mano: non si ripresentano da sole
+let ATTR_NUOVE=0;       // risorse lette nelle voci ma non in elenco (lavoro già accettato)
+let ATTR_USO=null;      // quali risorse escono, e con quali altre
+let _attrFirma=null, _attrTimer=null, _attrPronto=false, _attrGiro=0, ORD=null;
 let RIS_CAT=null;     // catalogo risorse (cache)
 let ATTR_ORD=[];
 let DEP_CAT=[];      // depositi (per il nome di partenza)      // allocazioni già generate da questo preventivo
@@ -2814,12 +2832,13 @@ function _fd(iso){ if(!iso) return '—'; const p=iso.split('-'); return p[2]+'/
 function _nq(n){ return (Math.round((parseFloat(n)||0)*100)/100).toLocaleString('it-IT'); }
 
 async function _attrCatalogo(force){
-  if(RIS_CAT && !force) return RIS_CAT;
+  if(RIS_CAT && RIS_CAT.length && !force) return RIS_CAT;
   try{
     const r=await fetch(SB_URL+'/rest/v1/risorse?select=id,nome,categoria,unita,qty_totale,gestione,deposito_base,matricola,attiva&order=nome.asc',{headers:SB_H,cache:'no-cache'});
     const rows=r.ok?await r.json():[];
     RIS_CAT=(rows||[]).filter(x=>x.attiva!==false && x.gestione!=='consumabile');
     try{ const d=await fetch(SB_URL+'/rest/v1/depositi?select=id,nome',{headers:SB_H,cache:'no-cache'}); DEP_CAT=d.ok?await d.json():[]; }catch(e){ DEP_CAT=DEP_CAT||[]; }
+    if(!ATTR_USO){ try{ const u=await fetch(SB_URL+'/rest/v1/allocazioni?select=risorsa_id,qty,cantiere_id,a_tipo,stato&cantiere_id=not.is.null&order=id.desc&limit=1000',{headers:SB_H,cache:'no-cache'}); if(u.ok) ATTR_USO=PROPOSTE.contaUso(await u.json()); }catch(e){} }
   }catch(e){ RIS_CAT=RIS_CAT||[]; }
   return RIS_CAT;
 }
@@ -2850,80 +2869,162 @@ function _attrDisp(ris, mov, d1, d2, escludiIds){
   return tot-imp;
 }
 
+function _attrPulite(){
+  return ATTR.filter(a=>a.risorsa_id||a.nome).map(a=>({risorsa_id:a.risorsa_id||null,nome:a.nome||'',qty:parseFloat(a.qty)||0,unita:a.unita||'',...(a.risorsa_id?{}:{reperimento:a.reperimento||'',fornitore:a.fornitore||''})}));
+}
+function _attrRis(id){ return (RIS_CAT||[]).find(x=>x.id===id); }
+// una riga dell'elenco; con `o` (finestra di richiesta) mostra anche la disponibilità nelle date scelte
+function _attrRigaHTML(a,i,o){
+  const r=_attrRis(a.risorsa_id), q=parseFloat(a.qty)||0;
+  const ords=ATTR_ORD.filter(x=>a.risorsa_id && x.risorsa_id===a.risorsa_id), ord=ords[0];
+  const totOrd=ords.reduce((s,x)=>s+(parseFloat(x.qty)||0),0);
+  const st=ord?('<span class="attr-st attr-'+esc(ord.stato)+'">'+({programmata:'📦 ordinata',in_corso:'🚚 uscita',rientrata:'✓ rientrata',trasferita:'↪ trasferita'}[ord.stato]||esc(ord.stato))+(Math.abs(totOrd-q)>0.001?' ('+_nq(totOrd)+')':'')+'</span>'):'';
+  const info=[];
+  if(a._k&&a._da) info.push('<span class="attr-auto">✨ proposta</span><span>da «'+esc(a._da.length>70?a._da.slice(0,70)+'…':a._da)+'»</span>');
+  if(r&&!q) info.push('<span class="attr-man">indica la quantità'+(r.unita?' ('+esc(r.unita)+')':'')+'</span>');
+  else if(a._dub) info.push('<span class="attr-dub">quantità non scritta: controlla</span>');
+  if(o&&r&&q){ const d=_attrDisp(r,o.mov,o.dal,o.al||o.dal,o.escl); info.push(q>d+0.0001?'<span class="attr-man">⚠ disponibili '+_nq(Math.max(0,d))+'</span>':'<span>disponibili '+_nq(d)+'</span>'); }
+  const altre=(a._altre||[]).map((id,k)=>({k,x:_attrRis(id)})).filter(z=>z.x&&z.x.id!==a.risorsa_id&&!ATTR.some(b=>b.risorsa_id===z.x.id));
+  if(altre.length) info.push('<span>oppure</span>'+altre.slice(0,3).map(z=>'<button type="button" class="attr-chip" onclick="attrCambia('+i+','+z.k+')">'+esc(_attrLabel(z.x))+'</button>').join(''));
+  return '<div class="attr-riga">'
+    +'<input list="attr-dl" aria-label="Attrezzatura" value="'+esc(r?_attrLabel(r):(a.nome||''))+'" placeholder="Cerca nel catalogo Risorse…" onchange="attrScegli('+i+',this.value)"'+(r||!a.nome?'':' style="border-color:var(--red)"')+'>'
+    +'<input type="number" min="0" step="1" aria-label="Quantità" value="'+(q||'')+'" oninput="attrQty('+i+',this.value)" onchange="renderAttr()" style="text-align:center">'
+    +'<div class="muted" style="font-size:11px;line-height:1.3">'+(r?esc(r.unita||'pz')+' · tot. '+_nq(r.qty_totale):(a.nome?'⚠ non in catalogo':''))+(st?'<br>'+st:'')+'</div>'
+    +'<button class="bd" style="padding:4px 8px" aria-label="Togli" onclick="attrTogli('+i+')">✕</button>'
+    +((!r && a.nome)?('<div class="attr-ext'+(a.reperimento?'':' attr-ext-todo')+'">'
+      +'<span>Non è in Risorse — come la reperiamo?</span>'
+      +'<select onchange="ATTR['+i+'].reperimento=this.value;renderAttr()">'
+      +'<option value=""'+(a.reperimento?'':' selected')+'>— da decidere —</option>'
+      +'<option value="noleggio"'+(a.reperimento==='noleggio'?' selected':'')+'>🏢 Noleggio da fornitore esterno</option>'
+      +'<option value="acquisto"'+(a.reperimento==='acquisto'?' selected':'')+'>🛒 La compriamo</option></select>'
+      +(a.reperimento==='noleggio'?'<input value="'+esc(a.fornitore||'')+'" placeholder="Fornitore (facoltativo)" oninput="ATTR['+i+'].fornitore=this.value">':'')
+      +(a.reperimento==='acquisto'?'<span class="muted" style="font-size:11px">all\'ordine nasce la scheda in Risorse (q.tà 0, da acquistare)</span>':'')
+      +'</div>'):'')
+    +(info.length?'<div class="attr-info">'+info.join('')+'</div>':'')
+    +'</div>';
+}
+function _attrInsiemeHTML(){
+  if(!ATTR_USO||!ATTR.length) return '';
+  const l=PROPOSTE.abituali(ATTR.map(a=>a.risorsa_id).filter(Boolean),RIS_CAT,ATTR_USO);
+  return l.length?'<div class="attr-insieme"><span>Di solito escono insieme:</span>'+l.map(x=>'<button type="button" class="attr-chip" data-id="'+esc(x.r.id)+'" data-q="'+(parseFloat(x.qty)||1)+'" onclick="attrAggiungiAbituale(this)" title="'+x.volte+' lavori su '+x.su+'">+ '+esc(_attrLabel(x.r))+'</button>').join('')+'</div>':'';
+}
 function renderAttr(){
   const box=document.getElementById('attr-list'); if(!box) return;
   const dl=document.getElementById('attr-dl');
   if(dl && RIS_CAT) dl.innerHTML=RIS_CAT.map(r=>'<option value="'+esc(_attrLabel(r))+'">'+esc((r.categoria||'')+(r.qty_totale!=null?' · tot. '+_nq(r.qty_totale)+' '+(r.unita||''):''))+'</option>').join('');
-  box.innerHTML=ATTR.length?ATTR.map((a,i)=>{
-    const r=(RIS_CAT||[]).find(x=>x.id===a.risorsa_id);
-    const ord=ATTR_ORD.find(o=>o.risorsa_id===a.risorsa_id);
-    const st=ord?('<span class="attr-st attr-'+ord.stato+'">'+({programmata:'📦 ordinata',in_corso:'🚚 uscita',rientrata:'✓ rientrata',trasferita:'↪ trasferita'}[ord.stato]||ord.stato)+(Math.abs((parseFloat(ord.qty)||0)-(parseFloat(a.qty)||0))>0.001?' ('+_nq(ord.qty)+')':'')+'</span>'):'';
-    return '<div class="attr-riga">'
-      +'<input list="attr-dl" value="'+esc(r?_attrLabel(r):(a.nome||''))+'" placeholder="Cerca nel catalogo Risorse…" onchange="attrScegli('+i+',this.value)"'+(r||!a.nome?'':' style="border-color:var(--red)"')+'>'
-      +'<input type="number" min="0" step="1" value="'+(a.qty||'')+'" oninput="ATTR['+i+'].qty=parseFloat(this.value)||0" style="text-align:center">'
-      +'<div class="muted" style="font-size:11px;line-height:1.3">'+(r?esc(r.unita||'pz')+' · tot. '+_nq(r.qty_totale):(a.nome?'⚠ non in catalogo':''))+(st?'<br>'+st:'')+'</div>'
-      +'<button class="bd" style="padding:4px 8px" onclick="ATTR.splice('+i+',1);renderAttr()">✕</button>'
-      +((!r && a.nome)?('<div class="attr-ext'+(a.reperimento?'':' attr-ext-todo')+'">'
-        +'<span>Non è in Risorse — come la reperiamo?</span>'
-        +'<select onchange="ATTR['+i+'].reperimento=this.value;renderAttr()">'
-        +'<option value=""'+(a.reperimento?'':' selected')+'>— da decidere —</option>'
-        +'<option value="noleggio"'+(a.reperimento==='noleggio'?' selected':'')+'>🏢 Noleggio da fornitore esterno</option>'
-        +'<option value="acquisto"'+(a.reperimento==='acquisto'?' selected':'')+'>🛒 La compriamo</option></select>'
-        +(a.reperimento==='noleggio'?'<input value="'+esc(a.fornitore||'')+'" placeholder="Fornitore (facoltativo)" oninput="ATTR['+i+'].fornitore=this.value">':'')
-        +(a.reperimento==='acquisto'?'<span class="muted" style="font-size:11px">all\'ordine nasce la scheda in Risorse (q.tà 0, da acquistare)</span>':'')
-        +'</div>'):'')
-      +'</div>';
-  }).join(''):'<div class="muted" style="font-size:12px;padding:6px 0">Nessuna attrezzatura indicata. Aggiungile dal catalogo o usa «Suggerisci dalle voci».</div>';
+  box.innerHTML=ATTR.length?ATTR.map((a,i)=>_attrRigaHTML(a,i)).join('')
+    :'<div class="muted" style="font-size:12px;padding:6px 0">Nessuna attrezzatura. Scrivi le voci del preventivo (per esempio «n. 20 transenne») e l\'elenco si prepara da solo, oppure aggiungile dal catalogo.</div>';
+  const ins=document.getElementById('attr-insieme'); if(ins) ins.innerHTML=_attrInsiemeHTML();
   const p=window._pAperto;
   const cantOk=p && p.cantiere_id && p.cantiere_id!=='__nessuno__' && p.cantiere_id!=='__auto__';
   const bo=document.getElementById('attr-btn-ordine');
   if(bo){ bo.style.display=(p&&p.stato==='accettato'&&cantOk)?'inline-block':'none'; bo.textContent=ATTR_ORD.length?'📦 Aggiorna ordine':'📦 Invia ordine'; }
   const si=document.getElementById('attr-stato');
   if(si){
+    const nuove=ATTR_NUOVE?'✨ Nelle voci ho riconosciuto '+ATTR_NUOVE+' risors'+(ATTR_NUOVE===1?'a':'e')+' non in elenco: tocca «Riproponi dalle voci» per aggiungerl'+(ATTR_NUOVE===1?'a':'e')+'.':'';
     if(ATTR_ORD.length){
       const c={}; ATTR_ORD.forEach(o=>c[o.stato]=(c[o.stato]||0)+1);
-      si.innerHTML='📦 Ordine inviato a Planning/Risorse: '+Object.entries(c).map(([k,v])=>v+' '+({programmata:'da preparare',in_corso:'uscite',rientrata:'rientrate',trasferita:'trasferite'}[k]||k)).join(' · ');
+      si.innerHTML='📦 Ordine inviato a Planning/Risorse: '+Object.entries(c).map(([k,v])=>v+' '+({programmata:'da preparare',in_corso:'uscite',rientrata:'rientrate',trasferita:'trasferite'}[k]||esc(k))).join(' · ')+(nuove?'<br>'+nuove:'');
       si.style.display='block';
-    } else if(p&&p.stato==='accettato'&&cantOk&&ATTR.length){ si.innerHTML='⚠ Preventivo accettato ma ordine non ancora inviato.'; si.style.display='block'; }
+    } else if(p&&p.stato==='accettato'&&cantOk&&ATTR.length){ si.innerHTML='⚠ Preventivo accettato ma ordine non ancora inviato.'+(nuove?'<br>'+nuove:''); si.style.display='block'; }
+    else if(nuove){ si.innerHTML=nuove; si.style.display='block'; }
     else si.style.display='none';
   }
+  if(ORD) _ordineDisegna();
 }
-async function attrAggiungi(){ await _attrCatalogo(); ATTR.push({risorsa_id:'',nome:'',qty:1,unita:''}); renderAttr(); const ins=document.querySelectorAll('#attr-list .attr-riga input[list]'); if(ins.length) ins[ins.length-1].focus(); }
-function attrScegli(i,lbl){
-  const r=_attrRisDaLabel(lbl);
-  if(!r){ ATTR[i].risorsa_id=''; ATTR[i].nome=lbl; renderAttr(); if(lbl) toast('«'+lbl+'» non è in Risorse: scegli se noleggiarla o comprarla'); return; }
+async function attrAggiungi(){ await _attrCatalogo(); ATTR.push({risorsa_id:'',nome:'',qty:1,unita:''}); renderAttr(); const ins=document.querySelectorAll((ORD?'#ord-list':'#attr-list')+' .attr-riga input[list]'); if(ins.length) ins[ins.length-1].focus(); }
+function attrAggiungiAbituale(b){
+  const r=_attrRis(b.dataset.id); if(!r||ATTR.some(a=>a.risorsa_id===r.id)) return;
+  ATTR.push({risorsa_id:r.id,nome:r.nome,qty:parseFloat(b.dataset.q)||1,unita:r.unita||''}); renderAttr(); toast('Aggiunta: controlla la quantità');
+}
+function attrQty(i,v){ const a=ATTR[i]; if(!a) return; a.qty=parseFloat(v)||0; a._qm=true; a._dub=false; }
+function attrTogli(i){ const a=ATTR[i]; if(!a) return; if(a._k) ATTR_NO.add(a._k); ATTR.splice(i,1); renderAttr(); }
+function attrCambia(i,k){ const a=ATTR[i], r=a&&_attrRis((a._altre||[])[k]); if(r) attrScegli(i,_attrLabel(r),r); }
+function attrScegli(i,lbl,ris){
+  const a=ATTR[i]; if(!a) return;
+  const r=ris||_attrRisDaLabel(lbl);
+  if(!r){ a.risorsa_id=''; a.nome=lbl; renderAttr(); if(lbl) toast('«'+lbl+'» non è in Risorse: scegli se noleggiarla o comprarla'); return; }
   const gia=ATTR.findIndex((x,k)=>k!==i&&x.risorsa_id===r.id);
-  if(gia>=0){ ATTR[gia].qty=(parseFloat(ATTR[gia].qty)||0)+(parseFloat(ATTR[i].qty)||1); ATTR.splice(i,1); toast('Sommata alla voce già presente'); }
-  else { Object.assign(ATTR[i],{risorsa_id:r.id,nome:r.nome,unita:r.unita||''}); delete ATTR[i].reperimento; delete ATTR[i].fornitore; }
+  if(gia>=0){ ATTR[gia].qty=(parseFloat(ATTR[gia].qty)||0)+(parseFloat(a.qty)||1); ATTR[gia]._qm=true; if(a._k) ATTR_NO.add(a._k); ATTR.splice(i,1); toast('Sommata alla voce già presente'); }
+  else {
+    // la risorsa di prima resta fra le alternative, così si può tornare indietro
+    if(a._k&&a.risorsa_id) a._altre=[a.risorsa_id].concat((a._altre||[]).filter(id=>id!==a.risorsa_id));
+    Object.assign(a,{risorsa_id:r.id,nome:r.nome,unita:r.unita||''}); delete a.reperimento; delete a.fornitore;
+  }
   renderAttr();
 }
-// Suggerisce le attrezzature leggendo le voci/elenco materiali (da rivedere a mano)
-async function attrSuggerisci(){
-  await _attrCatalogo();
-  const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[×]/g,'x');
-  const stem=w=>w.length>4?w.slice(0,-1):w;
-  const STOP=new Set(['con','per','dei','del','della','delle','degli','da','di','in','su','tra','fra','the','tipo','nero','nere','neri','bianco','bianche','bianchi']);
-  const tok=s=>norm(s).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)).map(stem);
-  const righe = MOD==='corpo'
-    ? (document.getElementById('p-materiali').value||'').split('\n').filter(Boolean).map(t=>({t,q:0}))
+
+/* ── Proposta automatica dalle voci (proposte.js) ──
+   Bozza o inviato: l'elenco segue le voci da solo. Accettato, annullato o con ordine già
+   partito: non si tocca nulla, si segnala soltanto che cosa manca. Ciò che è stato scelto
+   a mano (risorsa, quantità, riga tolta) non viene mai rifatto dall'automatismo. */
+function _attrVoci(){
+  const righe=MOD==='corpo'
+    ? (document.getElementById('p-materiali').value||'').split('\n').concat(document.getElementById('p-corpo-desc').value||'').map(t=>({t,q:0}))
     : VOCI.map(v=>({t:v.desc||'',q:parseFloat(v.qta)||0}));
-  let n=0;
-  righe.forEach(({t,q})=>{
-    const T=new Set(tok(t)); if(!T.size) return;
-    let best=null, bestSc=0;
-    RIS_CAT.forEach(r=>{
-      const rt=tok(r.nome); if(!rt.length) return;
-      const hit=rt.filter(w=>T.has(w)).length;
-      const sc=hit/rt.length;
-      if(hit>=1 && sc>bestSc && (sc>=0.99 || (hit>=2 && sc>=0.6))){ best=r; bestSc=sc; }
-    });
-    if(!best || ATTR.some(a=>a.risorsa_id===best.id)) return;
-    const m=norm(t).match(/\bn\.?\s*(\d+)/)||norm(t).match(/^\s*(\d+)\s/);
-    const qty = m?parseInt(m[1],10):(q>1?q:1);
-    ATTR.push({risorsa_id:best.id,nome:best.nome,qty,unita:best.unita||''}); n++;
+  return righe.filter(v=>v.t.trim());
+}
+function _attrLeggi(){ try{ return PROPOSTE.leggi(_attrVoci(),RIS_CAT||[],ATTR_USO); }catch(e){ console.error('proposte',e); return []; } }
+function _attrSegue(){ const s=(window._pAperto&&window._pAperto.stato)||'bozza'; return (s==='bozza'||s==='inviato')&&!ATTR_ORD.length; }
+function _attrDaProposta(x,a){
+  a._k=x.chiave; a._da=x.da; a._altre=x.altre.concat(x.risorsa_id&&a.risorsa_id&&a.risorsa_id!==x.risorsa_id?[x.risorsa_id]:[]);
+  if(!a._qm){ a.qty=x.qty; a._dub=!x.certa; }
+  return a;
+}
+// righe già salvate: riconosce quali vengono dalle voci; ciò che non c'è era stato tolto
+function _attrCollega(prop){
+  prop.forEach(x=>{
+    const a=ATTR.find(y=>!y._k&&(x.risorsa_id?y.risorsa_id===x.risorsa_id:!y.risorsa_id&&y.nome===x.nome))
+      ||ATTR.find(y=>!y._k&&y.risorsa_id&&x.altre.includes(y.risorsa_id)&&!prop.some(z=>z.risorsa_id===y.risorsa_id));
+    if(a){ a._qm=Math.abs((parseFloat(a.qty)||0)-x.qty)>0.001; _attrDaProposta(x,a); a._dub=false; }
+    else ATTR_NO.add(x.chiave);
   });
+}
+function _attrApplica(prop){
+  ATTR=ATTR.filter(a=>{
+    if(!a._k||prop.some(x=>x.chiave===a._k)) return true;
+    const mia=a._qm||a.reperimento||(a.risorsa_id?a.risorsa_id!==a._k:a._k!=='ext:'+a.nome);
+    if(mia){ delete a._k; delete a._da; delete a._altre; }      // toccata a mano: resta, ma non segue più le voci
+    return mia;
+  });
+  let n=0;
+  prop.forEach(x=>{
+    const a=ATTR.find(y=>y._k===x.chiave);
+    if(a){ _attrDaProposta(x,a); return; }
+    if(ATTR_NO.has(x.chiave)||ATTR.some(y=>x.risorsa_id?y.risorsa_id===x.risorsa_id:y.nome===x.nome)) return;
+    ATTR.push(_attrDaProposta(x,{risorsa_id:x.risorsa_id,nome:x.nome,unita:x.unita})); n++;
+  });
+  return n;
+}
+function _attrConta(prop){ ATTR_NUOVE=prop.filter(x=>x.risorsa_id&&!ATTR.some(a=>a._k===x.chiave||a.risorsa_id===x.risorsa_id)&&!ATTR_NO.has(x.chiave)).length; }
+function attrPianifica(ms){ clearTimeout(_attrTimer); _attrTimer=setTimeout(_attrAuto,ms||700); }
+function _attrAuto(){
+  if(!_attrPronto||!RIS_CAT||!RIS_CAT.length) return;
+  const firma=JSON.stringify(_attrVoci()); if(firma===_attrFirma) return;
+  const f=document.activeElement;
+  if(ORD||(f&&f.closest&&f.closest('#attr-list'))){ attrPianifica(1500); return; }   // non ridisegnare sotto le dita
+  _attrFirma=firma;
+  const prop=_attrLeggi();
+  if(_attrSegue()){ ATTR_NUOVE=0; _attrApplica(prop); } else _attrConta(prop);
   renderAttr();
-  toast(n?('✨ '+n+' attrezzature suggerite: controlla nomi e quantità'):'Nessuna corrispondenza trovata nel catalogo');
+}
+// apertura di un preventivo (o di uno nuovo)
+async function _attrApri(salvate){
+  const giro=++_attrGiro;
+  ATTR=(Array.isArray(salvate)?salvate:[]).map(a=>Object.assign({},a)); ATTR_ORD=[]; ATTR_NO=new Set(); ATTR_NUOVE=0; _attrFirma=null; _attrPronto=false;
+  renderAttr();
+  await _attrCatalogo(); if(giro!==_attrGiro) return;
+  await _attrCaricaOrdine(); if(giro!==_attrGiro) return;
+  if(ATTR.length&&RIS_CAT.length){ _attrFirma=JSON.stringify(_attrVoci()); _attrCollega(_attrLeggi()); }
+  _attrPronto=true; renderAttr(); _attrAuto();
+}
+// pulsante: rilegge tutto e rimette anche ciò che era stato tolto
+async function attrSuggerisci(){
+  await _attrCatalogo(true);
+  ATTR_NO=new Set(); ATTR_NUOVE=0; _attrFirma=JSON.stringify(_attrVoci());
+  const n=_attrApplica(_attrLeggi());
+  renderAttr();
+  toast(n?('✨ '+n+' risors'+(n===1?'a aggiunta':'e aggiunte')+': controlla nomi e quantità'):'Nelle voci non c\'è altro da aggiungere');
 }
 async function _attrCaricaOrdine(){
   ATTR_ORD=[];
@@ -2934,59 +3035,96 @@ async function _attrCaricaOrdine(){
     ATTR_ORD=r.ok?await r.json():[];
   }catch(e){}
 }
+/* ── Finestra «Richiesta per Risorse» ──
+   Mostra l'elenco con date e disponibilità; si cambia, si aggiunge e si toglie prima di inviare.
+   Lavora direttamente su ATTR. Ritorna {uscita,rientro} oppure null se si rimanda. */
+function _ordineFinestra(ctx,mov,miei){
+  return new Promise(fine=>{
+    if(ORD) _ordineChiudi(null);
+    const oggi=_isoOggi(), prog=miei.find(o=>o.stato==='programmata');
+    const dal=(prog&&prog.data_uscita)||((ctx.dal&&ctx.dal>oggi)?ctx.dal:oggi);
+    const alC=prog?prog.data_rientro:ctx.al;
+    ORD={ctx,mov,miei,fine,escl:new Set(miei.map(o=>o.id)),dal,al:(alC&&alC>=dal)?alC:''};
+    const m=document.createElement('div'); m.id='m-ordine'; m.className='cf-mo';
+    m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-labelledby','ord-tit');
+    m.innerHTML='<div class="cf-box" tabindex="-1" style="outline:none"><div class="cf-h"><h2 id="ord-tit">📦 Richiesta per Risorse</h2><button class="cf-x" aria-label="Chiudi" onclick="_ordineChiudi(null)">✕</button></div>'
+      +'<div class="cf-corpo"><div class="muted" style="margin-bottom:10px">Commessa <b>'+esc(ctx.cantNome||'—')+'</b>'+(ctx.dal?' · dal '+esc(_fd(ctx.dal))+(ctx.al?' al '+esc(_fd(ctx.al)):''):'')+'</div>'
+      +'<div class="ord-date"><div><label for="ord-dal">Uscita dal deposito</label><input type="date" id="ord-dal" value="'+esc(ORD.dal)+'" onchange="_ordineData()"></div>'
+      +'<div><label for="ord-al">Rientro previsto</label><input type="date" id="ord-al" value="'+esc(ORD.al)+'" onchange="_ordineData()"></div></div>'
+      +'<h3>Risorse da far uscire</h3><div id="ord-list"></div>'
+      +'<button class="bs" onclick="attrAggiungi()">+ Aggiungi attrezzatura</button><div id="ord-insieme"></div><div id="ord-note"></div></div>'
+      +'<div class="ord-az"><button class="bs" onclick="_ordineChiudi(null)">Non ora</button><button class="btn" id="ord-invia" onclick="_ordineInvia()">📦 Invia richiesta</button></div></div>';
+    m.addEventListener('keydown',e=>{ if(e.key==='Escape') _ordineChiudi(null); });
+    document.body.appendChild(m); renderAttr(); m.firstChild.focus();   // non su «Invia»: un Invio di troppo non deve spedire
+  });
+}
+function _ordineData(){ ORD.dal=document.getElementById('ord-dal').value; ORD.al=document.getElementById('ord-al').value; _ordineDisegna(); }
+function _ordineDisegna(){
+  const o=Object.assign({},ORD,{dal:ORD.dal||_isoOggi()}), box=document.getElementById('ord-list'); if(!box) return;
+  box.innerHTML=ATTR.length?ATTR.map((a,i)=>_attrRigaHTML(a,i,o)).join(''):'<div class="muted" style="padding:6px 0">Elenco vuoto.</div>';
+  document.getElementById('ord-insieme').innerHTML=_attrInsiemeHTML();
+  const tolte=ORD.miei.filter(x=>x.stato==='programmata'&&!ATTR.some(a=>a.risorsa_id===x.risorsa_id)).map(x=>{ const r=_attrRis(x.risorsa_id); return r?r.nome:x.risorsa_id; });
+  const uscite=ATTR.map(a=>{ const f=_ordGiaFuori(ORD.miei,a.risorsa_id), r=_attrRis(a.risorsa_id); return f&&r?r.nome+': '+_nq(f)+' già uscite, restano da preparare '+_nq(Math.max(0,(parseFloat(a.qty)||0)-f)):''; }).filter(Boolean);
+  document.getElementById('ord-note').innerHTML=uscite.map(t=>'<div class="attr-info" style="margin:6px 0">🚚 '+esc(t)+'</div>').join('')
+    +(tolte.length?'<div class="attr-info attr-man" style="margin:6px 0">Verranno tolte dall\'ordine: '+esc(tolte.join(', '))+'</div>':'');
+}
+function _ordGiaFuori(miei,rid){ return rid?miei.filter(o=>o.risorsa_id===rid&&o.stato!=='programmata').reduce((s,o)=>s+(parseFloat(o.qty)||0),0):0; }
+function _ordineChiudi(esito){
+  const o=ORD; if(!o) return; ORD=null;
+  const m=document.getElementById('m-ordine'); if(m) m.remove();
+  renderAttr(); o.fine(esito);
+}
+function _ordineInvia(){
+  const no=t=>toast('⚠ '+t);
+  ATTR=ATTR.filter(a=>a.risorsa_id||(a.nome||'').trim());
+  const senzaQ=ATTR.find(a=>!((parseFloat(a.qty)||0)>0)), daDec=ATTR.find(a=>!a.risorsa_id&&!a.reperimento);
+  if(!ORD.dal){ no('Indica la data di uscita'); return; }
+  if(ORD.al&&ORD.al<ORD.dal){ no('Il rientro è prima dell\'uscita'); return; }
+  if(senzaQ){ no('Manca la quantità di «'+senzaQ.nome+'»: scrivila o togli la riga'); return; }
+  if(daDec){ no('«'+daDec.nome+'» non è in Risorse: scegli noleggio o acquisto'); return; }
+  _ordineChiudi({uscita:ORD.dal,rientro:ORD.al||null});
+}
 // Crea/aggiorna l'ordine. ctx: {cantId, cantNome, dal, al}. Ritorna un riepilogo o null.
 async function inviaOrdineAttrezzature(ctx, silenziosoSeVuoto){
-  const numero=document.getElementById('p-numero').value;
+  const numero=document.getElementById('p-numero').value, idPrev=_editId;
   await _attrCatalogo(true);
-  const lista=ATTR.filter(a=>a.risorsa_id && (parseFloat(a.qty)||0)>0);
-  // attrezzature NON in Risorse: chiedi come reperirle (noleggio esterno o acquisto)
-  const est=ATTR.filter(a=>!a.risorsa_id && (a.nome||'').trim() && (parseFloat(a.qty)||0)>0);
-  for(const a of est){
-    if(a.reperimento) continue;
-    a.reperimento = confirm('«'+a.nome+'» ('+_nq(a.qty)+') non è nel catalogo Risorse.\n\nOK = la COMPRIAMO (nasce la scheda in Risorse, da acquistare)\nAnnulla = NOLEGGIO da fornitore esterno') ? 'acquisto' : 'noleggio';
-  }
-  const daComprare=est.filter(a=>a.reperimento==='acquisto'), daNoleggiare=est.filter(a=>a.reperimento==='noleggio');
   await _attrCaricaOrdine();
   const miei=ATTR_ORD.filter(o=>o.cantiere_id===ctx.cantId);
-  if(!lista.length && !miei.length && !est.length){ if(!silenziosoSeVuoto) toast('Nessuna attrezzatura da ordinare'); return null; }
-  const oggi=_isoOggi();
-  const uscita=(ctx.dal && ctx.dal>oggi)?ctx.dal:oggi;
-  const rientro=(ctx.al && ctx.al>=uscita)?ctx.al:null;
+  if(!ATTR.some(a=>a.risorsa_id||(a.nome||'').trim()) && !miei.length){ if(!silenziosoSeVuoto) toast('Nessuna attrezzatura da ordinare'); return null; }
   const mov=await _attrMovAperti();
+  const scelta=await _ordineFinestra(ctx,mov,miei);
+  if(!scelta){ toast('Richiesta non inviata: la trovi in «Attrezzature necessarie». Salva per tenere l\'elenco'); return null; }
+  if(idPrev!==_editId){ toast('⚠ Hai aperto un altro preventivo: richiesta non inviata'); return null; }
+  const {uscita,rientro}=scelta;
+  const lista=ATTR.filter(a=>a.risorsa_id);
+  const est=ATTR.filter(a=>!a.risorsa_id);
+  const daComprare=est.filter(a=>a.reperimento==='acquisto'), daNoleggiare=est.filter(a=>a.reperimento==='noleggio');
   const escl=new Set(miei.map(o=>o.id));
-  const ins=[], patch=[], del=[], righe=[], mancanze=[];
+  const ins=[], patch=[], del=[], mancanze=[];
   lista.forEach(a=>{
-    const r=RIS_CAT.find(x=>x.id===a.risorsa_id); if(!r) return;
+    const r=_attrRis(a.risorsa_id); if(!r) return;
     const q=parseFloat(a.qty)||0;
     const disp=_attrDisp(r, mov, uscita, rientro||uscita, escl);
     const manca=q>disp+0.0001;
     if(manca) mancanze.push(r.nome);
-    const ex=miei.find(o=>o.risorsa_id===r.id);
-    let az;
+    // ciò che è già uscito conta: da preparare resta solo la differenza (uscite parziali)
+    const prog=miei.filter(o=>o.risorsa_id===r.id&&o.stato==='programmata'), ex=prog[0];
+    const resta=Math.round((q-_ordGiaFuori(miei,r.id))*100)/100;
+    if(resta<=0){ prog.forEach(o=>del.push(o.id)); return; }
+    prog.slice(1).forEach(o=>del.push(o.id));
     if(ex){
-      if(ex.stato!=='programmata') az='già '+(ex.stato==='in_corso'?'uscita':ex.stato)+' — invariata';
-      else if(Math.abs((parseFloat(ex.qty)||0)-q)>0.0001 || ex.data_uscita!==uscita || (ex.data_rientro||null)!==rientro){ patch.push({id:ex.id,body:{qty:q,data_uscita:uscita,data_rientro:rientro,aggiornato_il:new Date().toISOString()}}); az='aggiornata'; }
-      else az='invariata';
+      if(Math.abs((parseFloat(ex.qty)||0)-resta)>0.0001 || ex.data_uscita!==uscita || (ex.data_rientro||null)!==rientro) patch.push({id:ex.id,body:{qty:resta,data_uscita:uscita,data_rientro:rientro,aggiornato_il:new Date().toISOString()}});
     } else {
-      ins.push({risorsa_id:r.id, qty:q, deposito_id:r.deposito_base||null,
+      ins.push({risorsa_id:r.id, qty:resta, deposito_id:r.deposito_base||null,
         cantiere_id:ctx.cantId, cantiere_nome:ctx.cantNome||null,
         data_uscita:uscita, data_rientro:rientro, stato:'programmata',
         da_tipo:'deposito', da_id:r.deposito_base||null, da_nome:((DEP_CAT||[]).find(d=>d.id===r.deposito_base)||{}).nome||null,
         a_tipo:'cantiere', a_id:ctx.cantId, a_nome:ctx.cantNome||null,
         origine:'preventivo', note:_ATTR_TAG(numero)+(manca?' · ⚠ disponibilità insufficiente all\'ordine ('+_nq(disp)+')':'')});
-      az='nuova';
     }
-    righe.push('• '+_nq(q)+' '+(r.unita||'')+' '+r.nome+'  ['+az+']'+(manca?'  ⚠ disponibili '+_nq(Math.max(0,disp)):''));
   });
-  miei.forEach(o=>{ if(o.stato==='programmata' && !lista.some(a=>a.risorsa_id===o.risorsa_id)){ del.push(o.id); const r=RIS_CAT.find(x=>x.id===o.risorsa_id); righe.push('• '+(r?r.nome:o.risorsa_id)+'  [tolta dall\'ordine]'); } });
+  miei.forEach(o=>{ if(o.stato==='programmata' && !lista.some(a=>a.risorsa_id===o.risorsa_id)) del.push(o.id); });
   if(!ins.length && !patch.length && !del.length && !est.length){ renderAttr(); toast('Ordine già aggiornato ✓'); return {nuove:0}; }
-  const msg='📦 Ordine attrezzature per «'+(ctx.cantNome||'cantiere')+'»\n'
-    +'Uscita '+_fd(uscita)+(rientro?' · rientro previsto '+_fd(rientro):'')+'\n\n'+righe.join('\n')
-    +(daComprare.length?'\n\n🛒 Da acquistare (nuova scheda in Risorse, quantità 0):\n'+daComprare.map(a=>'• '+_nq(a.qty)+' '+a.nome).join('\n'):'')
-    +(daNoleggiare.length?'\n\n🏢 Noleggio da fornitore esterno (nei servizi esterni del cantiere):\n'+daNoleggiare.map(a=>'• '+_nq(a.qty)+' '+a.nome+(a.fornitore?' — '+a.fornitore:'')).join('\n'):'')
-    +(mancanze.length?'\n\n⚠ Disponibilità insufficiente per: '+mancanze.join(', ')+'.\nL\'ordine parte comunque e la mancanza resta segnalata.':'')
-    +'\n\nOK = invia a Planning e Risorse';
-  if(!confirm(msg)){ toast('Ordine non inviato — puoi inviarlo dopo dalla sezione Attrezzature'); renderAttr(); return null; }
   try{
     // 🛒 acquisto: crea la scheda in Risorse (quantità 0) e la prenota sul cantiere
     for(const a of daComprare){
@@ -3014,10 +3152,10 @@ async function inviaOrdineAttrezzature(ctx, silenziosoSeVuoto){
       });
     }
     if(ins.length){ const r=await fetch(SB_URL+'/rest/v1/allocazioni',{method:'POST',headers:{...SB_H,Prefer:'return=minimal'},body:JSON.stringify(ins)}); if(!r.ok) throw new Error('inserimento '+r.status); }
-    for(const p of patch){ const r=await fetch(SB_URL+'/rest/v1/allocazioni?id=eq.'+p.id,{method:'PATCH',headers:SB_H,body:JSON.stringify(p.body)}); if(!r.ok) throw new Error('aggiornamento '+r.status); }
+    for(const p of patch){ const r=await fetch(SB_URL+'/rest/v1/allocazioni?id=eq.'+p.id+'&stato=eq.programmata',{method:'PATCH',headers:SB_H,body:JSON.stringify(p.body)}); if(!r.ok) throw new Error('aggiornamento '+r.status); }
     for(const id of del){ const r=await fetch(SB_URL+'/rest/v1/allocazioni?id=eq.'+id+'&stato=eq.programmata',{method:'DELETE',headers:SB_H}); if(!r.ok) throw new Error('rimozione '+r.status); }
     // tieni allineata la lista salvata nel preventivo
-    if(_editId) await fetch(SB_URL+'/rest/v1/preventivi?id=eq.'+_editId,{method:'PATCH',headers:SB_H,body:JSON.stringify({attrezzature:ATTR,aggiornato_il:new Date().toISOString()})});
+    if(_editId) await fetch(SB_URL+'/rest/v1/preventivi?id=eq.'+_editId,{method:'PATCH',headers:SB_H,body:JSON.stringify({attrezzature:_attrPulite(),aggiornato_il:new Date().toISOString()})});
     await _attrCaricaOrdine(); renderAttr();
     toast('📦 Ordine inviato: '+ins.length+' nuove, '+patch.length+' aggiornate, '+del.length+' tolte'+(daNoleggiare.length?' · 🏢 '+daNoleggiare.length+' a noleggio esterno':'')+(mancanze.length?' · ⚠ '+mancanze.length+' con mancanza':''));
     return {nuove:ins.length, aggiornate:patch.length, tolte:del.length, mancanze};
