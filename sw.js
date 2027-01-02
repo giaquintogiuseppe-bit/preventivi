@@ -1,4 +1,4 @@
-// sw.js — service worker dell'app Amministrazione 81|00, v39.
+// sw.js — service worker dell'app Amministrazione 81|00, v40.
 //
 // Obiettivi:
 //  - AVVIO RAPIDO: il "guscio" dell'app (HTML, icone, librerie) può arrivare
@@ -11,8 +11,8 @@
 // Strategia pagina: "network-first con timeout" — se la rete risponde entro
 // pochi secondi si usa la versione fresca; se è lenta o assente si usa la copia
 // in cache (apertura comunque rapida e funzionante offline).
-const CACHE = 'otto8100-amm-v39';
-const PRECACHE = ['./', './index.html'];
+const CACHE = 'otto8100-amm-v40';
+const PRECACHE = ['./', './index.html', './dmsans.ttf'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE).catch(() => {})));

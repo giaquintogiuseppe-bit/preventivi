@@ -4,8 +4,8 @@
   "description": "Preventivi, consuntivi e documenti aziendali Ottantunocento — PDF su carta intestata e archivio.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#152238",
-  "theme_color": "#152238",
+  "background_color": "#0B0D10",
+  "theme_color": "#0B0D10",
   "lang": "it",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
