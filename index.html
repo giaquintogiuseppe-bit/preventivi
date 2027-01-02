@@ -14,6 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="raggruppa.js?v=20261113"></script>
+<script src="revisioni.js?v=20270102"></script>
 <style>
 /* ═══ DESIGN SYSTEM 81|00 v2 (nov 2026) — lo stesso del Planning ═══════════
    Pochi colori, ognuno con un significato. Verde acqua = azione principale e voce attiva.
@@ -120,23 +121,45 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
 #link-box .lk-tile .lk-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){#link-box .lk-grid{grid-template-columns:1fr}}
 /* ── Timeline revisioni (scheda): linea verticale + nodi, stile mockup ── */
-#rev-box .rv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh1)}
-#rev-box .rv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#rev-box .rv-h b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
-#rev-box .rv-tl{position:relative;padding-left:24px;margin-top:4px}
-#rev-box .rv-tl::before{content:"";position:absolute;left:8px;top:6px;bottom:10px;width:2px;background:var(--line)}
-#rev-box .rv-item{position:relative;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface-2)}
-#rev-box .rv-item:last-child{margin-bottom:0}
-#rev-box .rv-item::before{content:"";position:absolute;left:-20px;top:13px;width:11px;height:11px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
-#rev-box .rv-item.cur::before{background:var(--accent);border-color:var(--accent)}
-#rev-box .rv-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#rev-box .rv-rv{font-weight:700;font-size:13px}
-#rev-box .rv-dt{font-size:11px;color:var(--text2);font-weight:400}
-#rev-box .rv-imp{font-family:var(--mono);font-weight:700;font-size:15px}
-#rev-box .rv-delta{font-family:var(--mono);font-weight:700;font-size:12px}
-#rev-box .rv-cause{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;margin-top:6px}
-#rev-box .rv-more{text-align:right;margin-top:8px}
-#rev-box .rv-more span{cursor:pointer;font-size:11px;color:var(--warn)}
+.rev-box .rv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh1)}
+.rev-box .rv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.rev-box .rv-h b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
+.rev-box .rv-tl{position:relative;padding-left:24px;margin-top:4px}
+.rev-box .rv-tl::before{content:"";position:absolute;left:8px;top:6px;bottom:10px;width:2px;background:var(--line)}
+.rev-box .rv-item{position:relative;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface-2)}
+.rev-box .rv-item:last-child{margin-bottom:0}
+.rev-box .rv-item::before{content:"";position:absolute;left:-20px;top:13px;width:11px;height:11px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
+.rev-box .rv-item.cur::before{background:var(--accent);border-color:var(--accent)}
+.rev-box .rv-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rev-box .rv-rv{font-weight:700;font-size:13px}
+.rev-box .rv-dt{font-size:11px;color:var(--text2);font-weight:400}
+.rev-box .rv-imp{font-family:var(--mono);font-weight:700;font-size:15px}
+.rev-box .rv-delta{font-family:var(--mono);font-weight:700;font-size:12px}
+.rev-box .rv-cause{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;margin-top:6px}
+.rev-box .rv-cause{background:var(--info-soft);color:var(--info)}
+.rev-box .rv-az{margin-top:6px;align-items:center}
+.rev-box .rv-b{background:none;border:none;color:var(--accent-hover);font-family:inherit;font-size:13px;font-weight:600;padding:6px 12px 6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.rev-box .rv-cmp{min-height:36px;padding:0 12px;font-size:13px}
+.rev-box .rv-err{font-size:13px;color:var(--danger);margin-bottom:6px}
+/* finestra di confronto tra due revisioni (revisioni.js) */
+.cf-mo{display:flex;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;align-items:center;justify-content:center;padding:16px}
+.cf-box{background:var(--surface);border-radius:var(--r);width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;padding:20px}
+.cf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.cf-h h2{font-size:18px}
+.cf-x{background:none;border:none;color:var(--text2);font-size:20px;width:44px;height:44px;cursor:pointer}
+.cf-sel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.cf-sel select{margin-top:4px}
+.cf-corpo{overflow-y:auto;min-height:0;font-size:14px}
+.cf-corpo h3{font-size:14px;margin:16px 0 8px}
+.cf-tot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cf-tot>div{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;display:flex;flex-direction:column}
+.cf-tot span{color:var(--text2)}.cf-tot b{font-family:var(--mono);font-size:17px}
+.cf-voce,.cf-campo{border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+.cf-vt{display:flex;justify-content:space-between;align-items:center;gap:8px}.cf-vt .rv-delta{font-family:var(--mono);font-weight:700}
+.cf-vn{font-weight:600;margin:6px 0 2px;white-space:pre-wrap}.cf-vd,.cf-ug{color:var(--text2);font-size:13px}
+.cf-campo>span{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:2px}.cf-campo>div{white-space:pre-wrap}
+.cf-vd del,.cf-vd ins,.cf-tot small span{white-space:nowrap}
+.cf-corpo del{background:var(--danger-soft);color:var(--danger);border-radius:3px;padding:0 2px}
+.cf-corpo ins{background:var(--ok-soft);color:var(--ok);text-decoration:none;font-weight:600;border-radius:3px;padding:0 2px}
+@media(max-width:560px){.cf-mo{padding:0;align-items:flex-end}.cf-box{max-height:94vh;border-radius:var(--r3) var(--r3) 0 0;padding:16px}.cf-tot b{font-size:15px}.rev-box .rv-b,.rev-box .rv-cmp{min-height:44px}}
 /* BARRA AZIONI del preventivo: totale + Salva + PDF sempre a portata */
 .azioni-bar{position:sticky;bottom:12px;z-index:50;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 18px;box-shadow:var(--sh2);margin:16px 0 12px}
 .azioni-tot{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
@@ -662,8 +685,8 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
 
     <div id="vita-box" class="vita-box" style="display:none"></div>
 
-    <!-- Revisioni in evidenza: timeline inline (legge p.revisioni, additiva) -->
-    <div id="rev-box" style="display:none;margin-bottom:12px"></div>
+    <!-- Storico revisioni (revisioni.js, tabella documenti_revisioni) -->
+    <div id="rev-box" class="rev-box" style="display:none;margin-bottom:12px"></div>
 
     <!-- Collegamenti raggruppati: commessa · consuntivo · fatture (additivo, sola lettura+azioni esistenti) -->
     <div id="link-box" style="display:none;margin-bottom:12px"></div>
@@ -725,16 +748,6 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
   </div>
 </div>
 
-<div class="mo" id="m-revisioni" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;align-items:center;justify-content:center;padding:16px">
-  <div style="background:var(--card);border:1px solid var(--brd);border-radius:var(--r);max-width:460px;width:100%;padding:20px;max-height:82vh;display:flex;flex-direction:column">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h2 style="font-size:16px">📜 Storico revisioni</h2>
-      <button onclick="chiudiStoricoRevisioni()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer">✕</button>
-    </div>
-    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Ogni «🔄 Aggiorna commessa» che cambia l'imponibile crea una revisione e riallinea il ricavo nella scheda commessa del Gestionale.</p>
-    <div id="revisioni-lista" style="flex:1;overflow-y:auto;border:1px solid var(--brd);border-radius:8px"></div>
-  </div>
-</div>
 <div class="mo" id="m-collega" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--card);border:1px solid var(--brd);border-radius:var(--r);max-width:460px;width:100%;padding:20px;max-height:82vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -920,6 +933,7 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
     <button class="bs" style="margin-top:10px" onclick="applicaModello(true)">↺ Ricarica il modello standard</button>
   </div>
 
+  <div id="d-rev-box" class="rev-box" style="display:none;margin-bottom:12px"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px">
     <button class="btn" onclick="generaPDFDoc()">📄 Genera PDF</button>
     <button class="bs" onclick="salvaDocumento()">☁ Salva in archivio</button>
@@ -1037,6 +1051,7 @@ th{color:var(--text2);font-size:12px;font-weight:600;background:var(--surface-2)
     </div>
   </div>
 
+  <div id="c-rev-box" class="rev-box" style="display:none;margin-bottom:12px"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px">
     <button class="btn" onclick="consGenPDF()">📄 Genera PDF</button>
     <button class="bs" onclick="salvaConsuntivo()">☁ Salva in archivio</button>
@@ -1391,9 +1406,11 @@ async function aggiornaCommessaGestionale(){
   const impNew=parseFloat(d.imponibile||0)||0;
   // 1) persisti le modifiche correnti del preventivo
   try{
-    await fetch(SB_URL+'/rest/v1/preventivi?id=eq.'+_editId,{method:'PATCH',headers:SB_H,
+    const r=await fetch(SB_URL+'/rest/v1/preventivi?id=eq.'+_editId,{method:'PATCH',headers:{...SB_H,Prefer:'return=representation'},
       body:JSON.stringify({...d,aggiornato_il:new Date().toISOString()})});
-    Object.assign(p,d);
+    const rows=r.ok?await r.json():[];
+    if(!rows.length) throw new Error('preventivo non aggiornato (HTTP '+r.status+')');
+    Object.assign(p,d,{rev:parseInt(rows[0].rev,10)||0});
   }catch(e){ toast('⚠ Errore salvataggio: '+String(e.message||e).slice(0,50)); return; }
   // 2) sincronizza il ricavo nella commessa collegata
   let es;
@@ -1409,14 +1426,15 @@ async function aggiornaCommessaGestionale(){
     return;
   }
   const revs=Array.isArray(p.revisioni)?p.revisioni.slice():[];
-  const nRev=Math.max(parseInt(p.rev,10)||0, ...revs.map(r=>parseInt(r&&r.rev,10)||0))+1;
+  // il numero è quello della revisione appena conservata dal database: una sola numerazione ovunque
+  const nRev=p.rev;
   revs.push({ rev:nRev, data:new Date().toISOString(),
     imponibile:impNew, imponibile_prec:impPrec, totale:parseFloat(d.totale||0)||0,
     righe_n:(d.righe||[]).length, tipo:es.tipo||'', commessa:es.nome||'' });
   try{
     await fetch(SB_URL+'/rest/v1/preventivi?id=eq.'+_editId,{method:'PATCH',headers:SB_H,
-      body:JSON.stringify({rev:nRev,revisioni:revs,aggiornato_il:new Date().toISOString()})});
-    p.rev=nRev; p.revisioni=revs; p._impRev=impNew;
+      body:JSON.stringify({revisioni:revs,aggiornato_il:new Date().toISOString()})});
+    p.revisioni=revs; p._impRev=impNew;
   }catch(e){ /* la commessa è già aggiornata: la revisione non è critica */ }
   await _refreshCantV(); renderVitaBox();
   const delta=impNew-impPrec;
@@ -1424,50 +1442,13 @@ async function aggiornaCommessaGestionale(){
     ? '✓ Preventivo → rev.'+nRev+' ('+(delta>=0?'+':'')+eur(delta)+') · il ricavo segue il consuntivo '+(es.consuntivo||'')
     : '✓ Commessa «'+(es.nome||'')+'» aggiornata → rev.'+nRev+' ('+(delta>=0?'+':'')+eur(delta)+')');
 }
-function apriStoricoRevisioni(){
-  if(!window._pAperto) return;
-  renderStoricoRevisioni();
-  const m=document.getElementById('m-revisioni'); if(m) m.style.display='flex';
-}
-function chiudiStoricoRevisioni(){ const m=document.getElementById('m-revisioni'); if(m) m.style.display='none'; }
-// Timeline revisioni SEMPRE visibile nella scheda (additiva: legge p.revisioni, non scrive nulla).
+// Storico revisioni nella scheda: le copie complete le conserva il database (revisioni.js).
 function renderRevBox(){
-  const box=document.getElementById('rev-box'); if(!box) return;
   const p=window._pAperto;
-  const revs=(p&&Array.isArray(p.revisioni))?p.revisioni.slice().sort((a,b)=>(b.rev||0)-(a.rev||0)):[];
-  if(!p || !revs.length){ box.style.display='none'; box.innerHTML=''; return; }
-  const _imp=r=>{ if(r&&r.imponibile!=null&&isFinite(parseFloat(r.imponibile))) return parseFloat(r.imponibile);
-    if(r&&Array.isArray(r.righe)&&r.righe.length) return r.righe.reduce((t,x)=>t+(parseFloat(x&&x.qta)||0)*(parseFloat(x&&x.prezzo)||0),0); return null; };
-  const ultima=revs[0];
-  const dLast=(ultima&&ultima.imponibile_prec!=null&&_imp(ultima)!=null)?(_imp(ultima)-parseFloat(ultima.imponibile_prec||0)):null;
-  const nodi=revs.map((r,i)=>{
-    const imp=_imp(r);
-    const delta=(r.imponibile_prec!=null&&imp!=null)?(imp-parseFloat(r.imponibile_prec||0)):null;
-    const dcol=delta==null?'var(--text2)':(delta>0?'var(--ok)':'var(--danger)');
-    const dt=r.data?new Date(r.data).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
-    let cbg='var(--accent-soft)', cfg='var(--accent)';
-    let causa;
-    if(r.tipo==='consuntivato'){ causa='🧾 segue il consuntivo'; cbg='var(--accent-soft)'; cfg='var(--accent)'; }
-    else if(r.commessa){ causa='🔄 commessa «'+esc(r.commessa)+'»'; cbg='var(--info-soft)'; cfg='var(--info)'; }
-    else { causa='aggiornamento ricavo'; cbg='var(--muted-soft)'; cfg='var(--text2)'; }
-    const corr=(i===0);
-    return '<div class="rv-item'+(corr?' cur':'')+'">'
-      +'<div class="rv-top"><span class="rv-rv">rev.'+esc(String(r.rev))+(corr?' · attuale':'')+' <span class="rv-dt">'+esc(dt)+'</span></span>'
-        +(imp!=null?'<span class="rv-imp">'+eur(imp)+'</span>':'')+'</div>'
-      +'<div class="rv-top" style="margin-top:3px">'
-        +'<span class="rv-cause" style="background:'+cbg+';color:'+cfg+'">'+causa+(r.righe_n?' · '+r.righe_n+' voci':'')+'</span>'
-        +(delta!=null?'<span class="rv-delta" style="color:'+dcol+'">'+(delta>=0?'+':'')+eur(delta)+'</span>':'')
-      +'</div></div>';
-  }).join('');
-  box.style.display='block';
-  box.innerHTML='<div class="rv-card">'
-    +'<div class="rv-h"><b>📜 Revisioni ('+revs.length+')</b>'
-      +(dLast!=null?'<span style="font-size:11px;color:var(--text2)">ultima '+(dLast>=0?'+':'')+eur(dLast)+'</span>':'')
-    +'</div>'
-    +'<div class="rv-tl">'+nodi+'</div>'
-    +'<div class="rv-more"><span onclick="apriStoricoRevisioni()" title="Apri lo storico completo">Storico completo ›</span></div>'
-  +'</div>';
+  REVISIONI.mostra('rev-box','preventivo',p&&p.id,{vecchie:p&&p.revisioni,pdf:_pdfRevisione});
 }
+function _pdfRevisione(c,rev){ _pdfDaDati(c,rev); }
+function vaiAlleRevisioni(){ const b=document.getElementById('rev-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'}); }
 // Collegamenti raggruppati: preventivo · commessa · consuntivo · fatture.
 // Additivo: sola lettura + azioni già esistenti (apriCollega / apriConsuntivo / creaConsuntivoDaCorrente).
 function renderLinkBox(){
@@ -1511,34 +1492,6 @@ function renderLinkBox(){
     }
   })();
 }
-function renderStoricoRevisioni(){
-  const p=window._pAperto; const cont=document.getElementById('revisioni-lista'); if(!cont) return;
-  const revs=(Array.isArray(p&&p.revisioni)?p.revisioni:[]).slice().sort((a,b)=>(b.rev||0)-(a.rev||0));
-  if(!revs.length){ cont.innerHTML='<div style="padding:14px;color:var(--text2);font-size:12px">Nessuna revisione registrata. Modifica il preventivo e premi «🔄 Aggiorna commessa» per crearne una.</div>'; return; }
-  const piuVecchia=revs[revs.length-1];
-  const baseImp=(piuVecchia && piuVecchia.imponibile_prec!=null)?piuVecchia.imponibile_prec:null;
-  let h=revs.map(r=>{
-    const delta=(r.imponibile_prec!=null)?(parseFloat(r.imponibile||0)-parseFloat(r.imponibile_prec||0)):null;
-    const col=delta==null?'var(--text2,#556070)':delta>0?'var(--teal,#C8720A)':'#B42318';
-    const dt=r.data?new Date(r.data).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    return `<div style="padding:10px 12px;border-bottom:1px solid var(--brd,#E1E5EA)">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-        <b style="font-size:13px">rev.${r.rev}</b>
-        <span style="font-size:11px;color:var(--text2,#556070)">${esc(dt)}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:3px">
-        <span style="font-size:12px">Imponibile <b>${eur(r.imponibile)}</b>${r.imponibile_prec!=null?` <span style="color:var(--text2,#556070)">(prec. ${eur(r.imponibile_prec)})</span>`:''}</span>
-        ${delta!=null?`<span style="font-size:12px;font-weight:700;color:${col}">${delta>=0?'+':''}${eur(delta)}</span>`:''}
-      </div>
-      ${r.commessa?`<div style="font-size:10.5px;color:var(--text2,#556070);margin-top:2px">→ commessa «${esc(r.commessa)}»${r.righe_n?' · '+r.righe_n+' voci':''}</div>`:''}
-    </div>`;
-  }).join('');
-  if(baseImp!=null){
-    h+=`<div style="padding:10px 12px;opacity:.75"><b style="font-size:13px">originale</b> <span style="font-size:12px;color:var(--text2,#556070)">— imponibile accettato ${eur(baseImp)}</span></div>`;
-  }
-  cont.innerHTML=h;
-}
-
 async function confermaGeneraCantiere(){
   const nome=document.getElementById('mc-nome').value.trim();
   const committente=document.getElementById('mc-committente').value.trim();
@@ -1937,11 +1890,13 @@ async function prossimoNumero(){
 
 async function nuovoPreventivo(){
   _editId=null; VOCI=[]; MOD='dettagliata'; _prevDaRichiesta=null;
+  // il nuovo documento non deve ereditare stato, revisioni o commessa dell'ultimo preventivo aperto
+  window._pAperto=null; _statoCorrente='bozza';
   const be=document.getElementById('btn-elimina'); if(be) be.style.display='none';
   const bc=document.getElementById('btn-cantiere'); if(bc) bc.style.display='none';
   const bco=document.getElementById('btn-consuntivo'); if(bco) bco.style.display='none';
   const vb=document.getElementById('vita-box'); if(vb) vb.style.display='none';
-  const rb=document.getElementById('rev-box'); if(rb){ rb.style.display='none'; rb.innerHTML=''; }
+  REVISIONI.nascondi('rev-box');
   const lb=document.getElementById('link-box'); if(lb){ lb.style.display='none'; lb.innerHTML=''; }
   vista('editor'); setModalita('dettagliata');
   document.getElementById('cli-select').value='';
@@ -2033,6 +1988,7 @@ async function salvaPreventivo(){
   const d=datiCorrenti();
   if(!d.cliente_nome){toast('Inserisci il cliente');return;}
   const _wasNew=!_editId; const _oldImp=window._pAperto?(parseFloat(window._pAperto.imponibile)||0):null;
+  let _rev=0;
   try{
     // Il database può rifiutare il salvataggio (colonna mancante, sessione scaduta, numero doppio…):
     // controlla SEMPRE la risposta, non dire "salvato" se non lo è (i dati restano nel form).
@@ -2042,6 +1998,7 @@ async function salvaPreventivo(){
       if(!r.ok) throw new Error(await _err(r));
       const rows=await r.json().catch(()=>[]);
       if(!Array.isArray(rows)||!rows.length) throw new Error('nessuna riga aggiornata (sessione scaduta? esci e rientra)');
+      _rev=parseInt(rows[0].rev,10)||0;
     } else {
       const r=await fetch(SB_URL+'/rest/v1/preventivi',{method:'POST',headers:{...SB_H,Prefer:'return=representation'},body:JSON.stringify(d)});
       if(!r.ok) throw new Error(await _err(r));
@@ -2053,7 +2010,7 @@ async function salvaPreventivo(){
     if(_prevDaRichiesta && _prevDaRichiesta.id){ try{ await fetch(SB_URL+'/rest/v1/richieste?id=eq.'+_prevDaRichiesta.id,{method:'PATCH',headers:SB_H,body:JSON.stringify({preventivo_numero:d.numero,stato:'preventivo'})}); }catch(e){} }
     // ora che è archiviato, mostra subito "Genera cantiere" e la vita del lavoro (prima serviva riaprirlo dall'archivio)
     if(_editId){
-      window._pAperto=Object.assign(window._pAperto||{}, d, {id:_editId, stato:(window._pAperto&&window._pAperto.stato)||_statoCorrente||d.stato||'bozza'});
+      window._pAperto=Object.assign(window._pAperto||{}, d, {id:_editId, rev:_rev, stato:(window._pAperto&&window._pAperto.stato)||_statoCorrente||d.stato||'bozza'});
       const bc=document.getElementById('btn-cantiere'); if(bc) bc.style.display='inline-block';
       const bco=document.getElementById('btn-consuntivo'); if(bco) bco.style.display='inline-block';
       const vb=document.getElementById('vita-box'); if(vb) vb.style.display='flex';
@@ -2454,13 +2411,18 @@ function generaPDF(ritorna,mail){
 async function _generaPDFvero(ritorna,mail){
   const d=datiCorrenti();
   if(!d.cliente_nome){toast('Inserisci il cliente');return;}
+  return _pdfDaDati(d,null,mail);
+}
+// rev = numero della revisione conservata da ristampare (null = documento attuale)
+async function _pdfDaDati(d,rev,mail){
   // Carta intestata ufficiale (template HTML A4) → file PDF da condividere.
   toast('⏳ Preparo il PDF…');
   let blob;
   try{ blob=await _ciPdfBlob(d); }
   catch(e){ console.error('PDF carta intestata',e); toast('⚠ PDF non creato: apro la stampa'); _ciStampa(d); return; }
-  _pdfPronto(blob,_nomePdf(d.numero||'Preventivo',d.cliente_nome),{
-    titolo:(mail&&mail.titolo)||(_ciTipo(d)+' '+(d.numero||'')),
+  const nome=(d.numero||'Documento')+(rev!=null?'_rev'+rev:'');
+  _pdfPronto(blob,_nomePdf(nome,d.cliente_nome),{
+    titolo:(mail&&mail.titolo)||((d.docLabel||_ciTipo(d))+' '+(d.numero||'')+(rev!=null?' rev.'+rev:'')),
     testo:mail&&mail.testo, mailto:mail&&mail.mailto, stampa:()=>_ciStampa(d)
   });
 }
@@ -2641,13 +2603,13 @@ function renderVitaBox(){
 // accettato + cantiere collegato) e link allo storico revisioni.
 function _vitaAzioniCommessa(p,v){
   if(p.stato!=='accettato') return '';
-  const nRev=(p.revisioni&&p.revisioni.length)?p.revisioni.length:(parseInt(p.rev,10)||0);
+  const nRev=parseInt(p.rev,10)||0;
   let h='';
   if(v.cant){
     h+='<button class="vb-btn" onclick="aggiornaCommessaGestionale()" title="Riallinea il ricavo della commessa nel Gestionale all\'imponibile attuale del preventivo e registra una revisione">🔄 Aggiorna commessa</button>';
   }
   if(nRev>0){
-    h+='<span class="vb-lk" role="button" onclick="apriStoricoRevisioni()" title="Storico delle revisioni sincronizzate con il Gestionale">📜 rev.'+nRev+'</span>';
+    h+='<span class="vb-lk" role="button" onclick="vaiAlleRevisioni()" title="Vai allo storico delle revisioni">📜 rev.'+nRev+'</span>';
   }
   return h;
 }
@@ -2768,7 +2730,7 @@ function _renderChipsLista(){
     return '<span class="chipf'+(on?' on':'')+'" role="button" onclick="filtraStato(\''+v+'\')">'+l+'</span>';
   }).join('');
 }
-function _revBadge(p){ const n=(p.revisioni&&p.revisioni.length)||parseInt(p.rev,10)||0; return n>0?'<span class="bx bo">📜 rev.'+n+'</span>':''; }
+function _revBadge(p){ const n=parseInt(p.rev,10)||0; return n>0?'<span class="bx bo">📜 rev.'+n+'</span>':''; }
 function _ricontattaBadge(p){ if((p.stato||'')!=='inviato') return ''; const d=p.data?Date.parse(p.data):NaN; return (isFinite(d)&&(Date.now()-d)>30*864e5)?'<span class="bx bo">⚠ da ricontattare</span>':''; }
 function renderLista(){
   const q=(document.getElementById('cerca-prev').value||'').toLowerCase();
@@ -3235,8 +3197,9 @@ async function cambiaTipoDoc(){
     document.getElementById('d-saluti').value=DOC_SALUTI[tipo]||''; }
 }
 
+function docRenderRev(){ REVISIONI.mostra('d-rev-box','documento',_docEditId,{pdf:(c,rev)=>_pdfDaDati(_docPerCarta(c),rev)}); }
 async function nuovoDocumento(){
-  _docEditId=null;
+  _docEditId=null; REVISIONI.nascondi('d-rev-box');
   vista('documenti');
   const be=document.getElementById('d-btn-elimina'); if(be) be.style.display='none';
   ['d-dest','d-dest-ind','d-dest-piva','d-dest-rif','d-luogo','d-evento','d-struttura','d-tecnico','d-dal','d-al','d-oggetto','d-corpo'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';});
@@ -3356,7 +3319,7 @@ async function salvaDocumento(){
       if(!r.ok) throw new Error(await r.text());
       const row=(await r.json())[0]; if(row){_docEditId=row.id; document.getElementById('d-btn-elimina').style.display='inline-block';}
     }
-    toast('✓ Documento salvato in archivio');
+    toast('✓ Documento salvato in archivio'); docRenderRev();
     { const t=DOC_TIPI[d.tipo]||DOC_TIPI.lettera; _logMod('documento',_docEditId,d.numero,_wasNew?'creato':'modificato',(_wasNew?'creato · ':'modificato · ')+t.label+(d.destinatario_nome?' → '+d.destinatario_nome:''),{tipo:d.tipo,commessa:d.cantiere_nome||null,preventivo:(d.extra&&d.extra.preventivo_numero)||null}); }
   }catch(e){ toast('⚠ Errore salvataggio documento'); console.error(e); }
 }
@@ -3397,7 +3360,7 @@ function renderDocumenti(){
     const t=DOC_TIPI[d.tipo]||DOC_TIPI.lettera;
     return '<div class="rowc" onclick="apriDocumento(\''+d.id+'\')">'+
       '<span class="bx bz">'+t.icona+' '+esc(t.label)+'</span>'+
-      '<b class="rowc-n">'+esc(d.numero||'—')+'</b>'+
+      '<b class="rowc-n">'+esc(d.numero||'—')+'</b>'+_revBadge(d)+
       '<span class="rowc-m"><span class="rowc-s">'+esc(d.destinatario_nome||d.luogo||'—')+'</span><br><span class="muted">'+esc((d.oggetto||'').slice(0,90))+'</span></span>'+
       '<span class="muted rowc-d">'+_dataIt(d.data)+'</span></div>';
   };
@@ -3433,6 +3396,7 @@ async function apriDocumento(id){
   _docLink=(d.cantiere_id||d.cantiere_nome||x.preventivo_numero)?{cantiere_id:d.cantiere_id||null,cantiere_nome:d.cantiere_nome||null,preventivo_numero:x.preventivo_numero||null}:null;
   _docRenderLink();
   document.getElementById('d-btn-elimina').style.display='inline-block';
+  docRenderRev();
 }
 
 /* ── PDF su carta intestata (stesso modello dei preventivi) ── */
@@ -3446,8 +3410,8 @@ function generaPDFDoc(ritorna,mail){
   }
   return _pdfDocVero(ritorna,mail);
 }
-function _docPerCarta(){
-  const d=datiDocumento();
+function _docPerCarta(d){
+  d=d||datiDocumento();
   const t=DOC_TIPI[d.tipo]||DOC_TIPI.lettera;
   const fmap={devcand:{chi:'De Candiziis Ivo',ruolo:'Amministratore Unico'},giuseppe:{chi:'Giuseppe Giaquinto',ruolo:''}};
   const f=fmap[(d.extra&&d.extra.firmatario)||'devcand']||fmap.devcand;
@@ -3584,7 +3548,9 @@ async function consProssimoNumero(){
     return 'CONS-'+anno+'-'+String(n+1).padStart(3,'0');
   }catch(e){ return 'CONS-'+anno+'-001'; }
 }
+function consRenderRev(){ REVISIONI.mostra('c-rev-box','consuntivo',_consId,{pdf:_pdfRevisione}); }
 function _consResetEditor(){
+  REVISIONI.nascondi('c-rev-box');
   document.getElementById('c-cli-select').value='';
   ['c-cliente','c-cliente-ind','c-cliente-piva','c-cliente-rif','c-oggetto','c-intro','c-materiali','c-corpo-desc','c-corpo-imp','c-note'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
   document.getElementById('c-iva-tipo').value='normale'; document.getElementById('c-iva-perc').value=22;
@@ -3685,7 +3651,7 @@ async function salvaConsuntivo(){
     }
     toast('✓ Consuntivo '+d.numero+' salvato');
     { const ni=parseFloat(d.imponibile)||0; const sint=_wasNew?('creato · imponibile '+eur(ni)+(_consMeta.preventivo_numero?' · da '+_consMeta.preventivo_numero:'')):((_oldImp!=null&&Math.abs(ni-_oldImp)>=0.005)?('imponibile '+eur(_oldImp)+' → '+eur(ni)):'modificato'); _logMod('consuntivo',_consId,d.numero,_wasNew?'creato':'modificato',sint,{imponibile:ni,totale:parseFloat(d.totale)||0,preventivo:_consMeta.preventivo_numero||null,commessa:_consMeta.cantiere_nome||null}); _consOldImp=ni; }
-    _consAggiornaCertifica();
+    _consAggiornaCertifica(); consRenderRev();
   }catch(e){ const m=String((e&&e.message)||e); toast('⚠ NON salvato: '+m.slice(0,90)); console.error('salvaConsuntivo',e); }
 }
 async function eliminaConsuntivo(){
@@ -3746,7 +3712,7 @@ function renderConsuntivi(){
     const link=[c.preventivo_numero?('← '+esc(c.preventivo_numero)):'',c.cantiere_nome?('🏗 '+esc(c.cantiere_nome)):''].filter(Boolean).join(' · ');
     const _stc={bozza:'bz',definitivo:'bo',inviato:'bi',fatturato:'bg',annullato:'br'}; const _st=c.stato||'bozza';
     return '<div class="rowc" onclick="apriConsuntivo(\''+c.id+'\')">'+
-      '<div class="rowc-m"><div class="rowc-h"><b>'+esc(c.numero||'(senza numero)')+'</b> <span class="muted">'+esc(dt)+'</span><span class="bx st '+(_stc[_st]||'bz')+'">'+esc(_st.charAt(0).toUpperCase()+_st.slice(1))+'</span></div>'+
+      '<div class="rowc-m"><div class="rowc-h"><b>'+esc(c.numero||'(senza numero)')+'</b> <span class="muted">'+esc(dt)+'</span><span class="bx st '+(_stc[_st]||'bz')+'">'+esc(_st.charAt(0).toUpperCase()+_st.slice(1))+'</span>'+_revBadge(c)+'</div>'+
         '<div class="rowc-s">'+esc(c.cliente_nome||'')+(c.oggetto?' — '+esc(c.oggetto):'')+'</div>'+
         (link?'<div class="rowc-l">'+link+'</div>':'')+
       '</div>'+
@@ -3788,7 +3754,7 @@ async function apriConsuntivo(id){
     C_VOCI=(c.righe||[]).map(r=>({desc:r.descrizione,qta:r.qta,prezzo:r.prezzo}));
   }
   document.getElementById('c-btn-elimina').style.display='inline-block';
-  vista('consuntivo'); consSetMod(C_MOD); consRenderVoci(); consCalcola(); consRenderLink();
+  vista('consuntivo'); consSetMod(C_MOD); consRenderVoci(); consCalcola(); consRenderLink(); consRenderRev();
 }
 
 // ── Selettore: nuovo consuntivo partendo da un preventivo / lavoro approvato ──
